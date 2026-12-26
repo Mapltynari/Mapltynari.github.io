@@ -300,19 +300,83 @@
 }
 
 /* --------------------------------------------------------------------------
-   Hero Masked Glyph Shutter + Live Mechanism Bay
+   Hero Mechanical Slot-Drum / Odometer Roll + Live Mechanism Bay
    -------------------------------------------------------------------------- */
-.glyph-mask {
-  display: inline-block;
-  overflow: hidden;
-  vertical-align: bottom;
-  padding-bottom: 0.04em;
-  margin-bottom: -0.04em;
+.hero__name-col[data-drum-replay] {
+  cursor: pointer;
 }
 
-.glyph-char {
+.hero__name-zh[data-drum-group="zh"],
+.hero__name-en[data-drum-group="en"] {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: nowrap;
+}
+
+.drum-slot {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: var(--drum-h, 1.14em);
+  line-height: var(--drum-h, 1.14em);
+  /* Vertical aperture clip ONLY — generous horizontal bleed preserves Smiley Sans 8deg slant */
+  clip-path: inset(0 -0.26em 0 -0.18em);
+  vertical-align: bottom;
+}
+
+.hero__name-en .drum-slot {
+  clip-path: inset(0 -0.18em 0 -0.14em);
+}
+
+.drum-sizer {
   display: inline-block;
+  visibility: hidden;
+  pointer-events: none;
+  user-select: none;
+  line-height: var(--drum-h, 1.14em);
+}
+
+.drum-space {
+  display: inline-block;
+  width: 0.34em;
+}
+
+.drum-reel {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
   will-change: transform;
+}
+
+.drum-cell {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: var(--drum-h, 1.14em);
+  line-height: var(--drum-h, 1.14em);
+  white-space: nowrap;
+}
+
+/* Edge-fade aperture while rolling; snaps razor-sharp on lock */
+.drum-slot.is-spinning {
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    transparent 0%,
+    #000 18%,
+    #000 82%,
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    transparent 0%,
+    #000 18%,
+    #000 82%,
+    transparent 100%
+  );
 }
 
 .hero__mech-bay {

@@ -116,12 +116,12 @@ export function initCrosshair(): () => void {
       root.classList.add('is-active');
     }
     const target = (e.target as HTMLElement | null)?.closest<HTMLElement>(SNAP_SELECTOR);
+    const explicitSnap = Boolean(target?.hasAttribute('data-snap'));
     if (
       target &&
       target.offsetWidth > 0 &&
-      target.offsetWidth < 560 &&
       target.offsetHeight > 0 &&
-      target.offsetHeight < 210
+      (explicitSnap || (target.offsetWidth < 560 && target.offsetHeight < 210))
     ) {
       const rect = target.getBoundingClientRect();
       snappedRect = rect;

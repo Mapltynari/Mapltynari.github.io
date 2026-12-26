@@ -4,35 +4,6 @@ import { prefersReducedMotion } from './dom';
 
 gsap.registerPlugin(ScrollTrigger);
 
-const SCRAMBLE_CHARS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789/#-';
-
-function runEncoderScramble(el: HTMLElement, durationMs = 560): void {
-  const finalText = el.dataset.scrambleText || el.textContent || '';
-  if (!finalText) return;
-  el.dataset.scrambleText = finalText;
-
-  const start = performance.now();
-  const len = finalText.length;
-
-  const tick = (now: number) => {
-    const p = Math.min(1, (now - start) / durationMs);
-    const locked = Math.floor(p * len);
-    let out = '';
-    for (let i = 0; i < len; i++) {
-      const ch = finalText[i];
-      if (ch === ' ' || i < locked) {
-        out += ch;
-      } else {
-        out += SCRAMBLE_CHARS[Math.floor(Math.random() * SCRAMBLE_CHARS.length)];
-      }
-    }
-    el.textContent = p >= 1 ? finalText : out;
-    if (p < 1) requestAnimationFrame(tick);
-  };
-
-  requestAnimationFrame(tick);
-}
-
 function animateNumericText(el: HTMLElement, durationMs = 780): void {
   const target = Number(el.dataset.countTarget);
   const prefix = el.dataset.countPrefix ?? '';
@@ -57,8 +28,6 @@ export function playHeroEntrance(): void {
   const hero = document.getElementById('sheet-hero');
   if (!hero) return;
 
-  const chars = hero.querySelectorAll<HTMLElement>('.glyph-char');
-  const enName = hero.querySelector<HTMLElement>('.hero__name-en');
   const vdimLbl = hero.querySelector<HTMLElement>('.hero__vdim-lbl');
   const vdimLines = hero.querySelectorAll<HTMLElement>('.hero__vdim-line');
   const datumBox = hero.querySelector<HTMLElement>('.hero__datum-box');
@@ -67,21 +36,12 @@ export function playHeroEntrance(): void {
 
   const tl = gsap.timeline({ defaults: { ease: 'power3.out' } });
 
-  if (chars.length > 0) {
-    tl.fromTo(
-      chars,
-      { yPercent: 28 },
-      { yPercent: 0, duration: 0.42, stagger: 0.055, ease: 'power4.out', clearProps: 'transform' },
-      0,
-    );
-  }
-
   if (vdimLines.length > 0) {
     tl.fromTo(
       vdimLines,
       { scaleY: 0, transformOrigin: 'center center' },
       { scaleY: 1, duration: 0.36, stagger: 0.06, clearProps: 'transform' },
-      0.06,
+      0.04,
     );
   }
 
@@ -99,12 +59,8 @@ export function playHeroEntrance(): void {
           vdimLbl.textContent = '13.4VW';
         },
       },
-      0.08,
+      0.06,
     );
-  }
-
-  if (enName) {
-    tl.call(() => runEncoderScramble(enName, 480), [], 0.1);
   }
 
   if (datumBox) {
@@ -112,7 +68,7 @@ export function playHeroEntrance(): void {
       datumBox,
       { x: 14 },
       { x: 0, duration: 0.38, clearProps: 'transform' },
-      0.1,
+      0.08,
     );
   }
 
@@ -121,7 +77,7 @@ export function playHeroEntrance(): void {
       heroCounters.forEach((el) => animateNumericText(el, 620));
     },
     [],
-    0.16,
+    0.14,
   );
 
   if (kpiBars.length > 0) {
@@ -129,7 +85,7 @@ export function playHeroEntrance(): void {
       kpiBars,
       { scaleX: 0, transformOrigin: 'left center' },
       { scaleX: 1, duration: 0.62, stagger: 0.07, ease: 'power3.out', clearProps: 'transform' },
-      0.22,
+      0.2,
     );
   }
 }

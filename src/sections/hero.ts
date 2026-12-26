@@ -1,5 +1,6 @@
 import type { SiteMeta } from '../ui/content-types';
 import { esc } from '../ui/dom';
+import { renderEnDrumName, renderZhDrumName } from '../ui/hero-drum';
 import { SHEETS } from '../ui/titleblock';
 
 function renderVernierRuler(): string {
@@ -80,10 +81,6 @@ export function renderHeroSection(site: SiteMeta): string {
   const barWidths = ['92%', '92%', '86%'];
   const kpiCodes = ['IND-01 // AWARDS', 'IND-02 // RANKING', 'IND-03 // ENGLISH'];
 
-  const maskedGlyphs = Array.from(site.nameZh)
-    .map((ch) => `<span class="glyph-mask"><span class="glyph-char">${esc(ch)}</span></span>`)
-    .join('');
-
   return `
     <section class="sheet hero" id="sheet-hero" data-zone="ZONE A1–F1" data-dwg="DWG NO. TMC-2026-001">
       <div class="hero__ruler-top">
@@ -102,10 +99,10 @@ export function renderHeroSection(site: SiteMeta): string {
             <span class="hero__vdim-line"></span>
             <span class="hero__vdim-tick"></span>
           </div>
-          <div class="hero__name-col">
-            <h1 class="hero__name-zh" aria-label="${esc(site.nameZh)}">${maskedGlyphs}</h1>
+          <div class="hero__name-col" data-drum-replay data-snap data-verb="RE-ROLL" title="点击重播机械滚筒滚字动画">
+            <h1 class="hero__name-zh" data-drum-group="zh">${renderZhDrumName(site.nameZh)}</h1>
             <div class="hero__en-row">
-              <span class="hero__name-en" data-scramble-text="${esc(site.nameEn)}">${esc(site.nameEn)}</span>
+              <div class="hero__name-en" data-drum-group="en">${renderEnDrumName(site.nameEn)}</div>
               <span class="hero__en-callout mono" aria-hidden="true">
                 <i class="hero__en-leader"></i>
                 <span>⌖ DATUM A · MECH ENG</span>

@@ -10,6 +10,7 @@ import type { CertKey, ProjectId, ProjectTabId } from './content';
 import { renderDimDivider } from './ui/dom';
 import { initTheme } from './ui/theme';
 import { initCrosshair } from './ui/crosshair';
+import { playHeroDrumRoll } from './ui/hero-drum';
 import { initTitleBlockNav, renderTitleBlockNav } from './ui/titleblock';
 import { lightbox } from './ui/lightbox';
 import { ProjectDrawer } from './ui/project-drawer';
@@ -106,12 +107,20 @@ function bindGlobalActions(drawer: ProjectDrawer): void {
       return;
     }
 
+    // Click on Hero Name Block -> Replay vertical mechanical drum roll on demand
+    const drumTrigger = target.closest<HTMLElement>('[data-drum-replay]');
+    if (drumTrigger) {
+      playHeroDrumRoll({ ignoreReducedMotion: true });
+      return;
+    }
+
     // Replay Gear Intro Button (topbar [data-replay-intro] or footer #replay-intro-btn)
     const replayBtn = target.closest<HTMLButtonElement>('[data-replay-intro], #replay-intro-btn');
     if (replayBtn) {
       resetGearIntro();
       const introRoot = document.getElementById('gear-intro-root') || document.body;
       void runGearIntro(introRoot, { force: true, ignoreReducedMotion: true }).then(() => {
+        playHeroDrumRoll({ ignoreReducedMotion: true });
         replayHeroEntrance?.();
       });
     }
@@ -159,10 +168,12 @@ function bootstrap(): void {
     });
   }
 
-  // Run cinematic parametric involute gear intro first; dynamically import GSAP/Lenis
-  // and hero mechanism AFTER intro resolves so initial load stays ultra-lean (~45 KB gzip, low TBT).
+  // Run cinematic parametric involute gear intro first; start zero-dep mechanical drum roll
+  // immediately upon reveal, and defer GSAP/Lenis + hero mechanism across separate frames.
   const introRoot = document.getElementById('gear-intro-root') || document.body;
   void runGearIntro(introRoot).then(async () => {
+    playHeroDrumRoll();
+
     const [{ mountHeroMechanism }, { initKineticScroll }, { initKineticChoreography, playHeroEntrance }] =
       await Promise.all([
         import('./fx/hero-mechanism'),
