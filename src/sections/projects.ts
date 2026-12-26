@@ -73,6 +73,11 @@ function renderProjectCard(
                 height="${cover.height}"
                 loading="lazy"
               />
+              <span class="sec-cut__beam" aria-hidden="true"></span>
+              <i class="proj-reg proj-reg--tl" aria-hidden="true"></i>
+              <i class="proj-reg proj-reg--tr" aria-hidden="true"></i>
+              <i class="proj-reg proj-reg--bl" aria-hidden="true"></i>
+              <i class="proj-reg proj-reg--br" aria-hidden="true"></i>
             </button>
             ${
               extraCharts.length > 0

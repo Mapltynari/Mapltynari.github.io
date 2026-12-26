@@ -22,9 +22,7 @@
   position: sticky;
   top: 0;
   z-index: var(--z-topbar);
-  background: color-mix(in srgb, var(--paper) 92%, transparent);
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
+  background: color-mix(in srgb, var(--paper) 97%, transparent);
   border-bottom: 2px solid var(--ink);
 }
 

@@ -41,7 +41,7 @@
   <div id="app" class="dwg-app"></div>
 
   <!-- Lightbox Modal -->
-  <div id="lightbox" class="lb" hidden role="dialog" aria-modal="true" aria-label="图纸与证书放大查看">
+  <div id="lightbox" class="lb" hidden role="dialog" aria-modal="true" aria-label="图纸与证书放大查看" data-lenis-prevent>
     <div class="lb__backdrop" data-lb-close></div>
     <div class="lb__frame">
       <header class="lb__bar">
@@ -61,7 +61,7 @@
   </div>
 
   <!-- Project Detail Sheet Drawer / Modal -->
-  <div id="project-drawer" class="drawer" hidden role="dialog" aria-modal="true" aria-labelledby="drawer-title">
+  <div id="project-drawer" class="drawer" hidden role="dialog" aria-modal="true" aria-labelledby="drawer-title" data-lenis-prevent>
     <div class="drawer__backdrop" data-drawer-close></div>
     <article class="drawer__sheet">
       <header class="drawer__head">
@@ -75,7 +75,7 @@
           <button type="button" class="dwg-btn dwg-btn--signal" id="drawer-close" aria-label="关闭项目详情">返回总图 <kbd>ESC</kbd></button>
         </div>
       </header>
-      <div class="drawer__body" id="drawer-body"></div>
+      <div class="drawer__body" id="drawer-body" data-lenis-prevent></div>
     </article>
   </div>
 

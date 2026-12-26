@@ -1,4 +1,5 @@
 import { esc } from './dom';
+import { scrollToTarget } from './scroll-bus';
 
 export interface SheetMeta {
   id: string;
@@ -87,8 +88,7 @@ export function initTitleBlockNav(): () => void {
     if (jumpBtn) {
       const id = jumpBtn.dataset.sheetJump;
       if (id) {
-        const section = document.getElementById(id);
-        section?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        scrollToTarget(`#${id}`);
         setOpen(false);
       }
       return;

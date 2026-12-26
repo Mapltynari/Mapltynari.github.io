@@ -36,7 +36,7 @@ export function renderAwardsSection(
                 const isNat = a.level.includes('国家');
                 const cert = a.certKey ? certsByKey[a.certKey] : null;
                 return `
-                  <tr>
+                  <tr${cert ? ` data-cert-thumb="${esc(cert.thumb)}" data-cert-label="${esc(a.short)}"` : ''}>
                     <td class="bom-table__seq">${String(idx + 1).padStart(2, '0')}</td>
                     <td class="bom-table__name">
                       <strong>${esc(a.name)}</strong>

@@ -1,0 +1,718 @@
+/* ==========================================================================
+   DWG KINETIC — Vernier Caliper Ruler, Blueprint Exposure Wipe,
+   CAD Smart Crosshair, 45° Laser Section-Cut, Floating Cert Stamp,
+   Sliding Drawer Tabs & GD&T Micro-Kinematics
+   ========================================================================== */
+
+:root {
+  --topbar-h: 76px;
+}
+
+@media (max-width: 960px) {
+  :root {
+    --topbar-h: 52px;
+  }
+}
+
+.sheet {
+  scroll-margin-top: calc(var(--topbar-h) + 4px);
+  padding-top: clamp(22px, 3vw, 38px);
+}
+
+.sheet-head {
+  margin-bottom: clamp(18px, 2.2vw, 26px);
+  padding-bottom: 16px;
+}
+
+.hero {
+  padding-top: clamp(34px, 3vw, 40px);
+  padding-bottom: clamp(22px, 2.6vw, 34px);
+}
+
+.hero__ruler-top {
+  margin-bottom: clamp(14px, 2vw, 22px);
+}
+
+.hero__title-wrap {
+  margin-bottom: clamp(16px, 2.2vw, 26px);
+}
+
+.hero__identity-strip {
+  margin-bottom: clamp(16px, 2.2vw, 24px);
+}
+
+.model3d-host .fx-exp-sticky {
+  top: var(--topbar-h);
+  min-height: min(calc(100svh - var(--topbar-h) - 44px), 760px);
+}
+
+.model3d-host .fx-exp-sheet {
+  min-height: min(calc(100svh - var(--topbar-h) - 76px), 692px);
+}
+
+/* --------------------------------------------------------------------------
+   Topbar Replay Gear Intro Button
+   -------------------------------------------------------------------------- */
+.topbar-replay {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 4px 10px;
+  border: 1.5px solid var(--rule-strong);
+  background: var(--paper);
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  color: var(--ink);
+  transition:
+    background-color var(--dur-1) var(--ease-servo),
+    color var(--dur-1) var(--ease-servo),
+    border-color var(--dur-1) var(--ease-servo);
+}
+
+.topbar-replay__icon {
+  color: var(--signal-text);
+  font-size: 0.68rem;
+  transition: transform var(--dur-2) var(--ease-servo);
+}
+
+.topbar-replay:hover {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.topbar-replay:hover .topbar-replay__icon {
+  color: var(--signal);
+  transform: translateX(1px);
+}
+
+@media (max-width: 540px) {
+  .dwg-topbar__in {
+    gap: 8px;
+  }
+  .dwg-topbar__brand {
+    font-size: 0.72rem;
+    gap: 7px;
+  }
+  .dwg-topbar__dot,
+  .dwg-topbar__code {
+    display: none;
+  }
+  .dwg-topbar__tools {
+    gap: 6px;
+  }
+  .topbar-replay__txt {
+    display: none;
+  }
+  .topbar-replay {
+    padding: 4px 8px;
+  }
+  .theme-toggle {
+    padding: 4px 8px;
+    font-size: 0.68rem;
+    gap: 5px;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Vernier Caliper / Millimeter Ruler Strip (Desktop beneath topbar)
+   -------------------------------------------------------------------------- */
+.vernier {
+  border-top: 1px solid var(--rule-strong);
+  background: var(--paper-2);
+  height: 24px;
+  overflow: hidden;
+}
+
+.vernier__in {
+  max-width: var(--sheet-max);
+  margin: 0 auto;
+  padding: 0 var(--frame-pad);
+  height: 100%;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 14px;
+}
+
+.vernier__badge {
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  color: var(--signal-text);
+  white-space: nowrap;
+}
+
+.vernier__track {
+  position: relative;
+  height: 100%;
+  overflow: hidden;
+  border-left: 1px solid var(--rule-strong);
+  border-right: 1px solid var(--rule-strong);
+}
+
+.vernier__ticks {
+  position: absolute;
+  inset: 0;
+  background-image:
+    repeating-linear-gradient(
+      90deg,
+      var(--ink) 0 1px,
+      transparent 1px 40px
+    ),
+    repeating-linear-gradient(
+      90deg,
+      var(--rule-strong) 0 1px,
+      transparent 1px 8px
+    );
+  background-size: 40px 10px, 8px 6px;
+  background-position: 0 bottom, 0 bottom;
+  background-repeat: repeat-x;
+  opacity: 0.48;
+  will-change: background-position;
+}
+
+.vernier__notches {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.vernier__notch {
+  position: absolute;
+  top: 2px;
+  transform: translateX(-50%);
+  font-size: 0.58rem;
+  color: var(--ink-2);
+  letter-spacing: 0.04em;
+  padding: 0 3px;
+  background: color-mix(in srgb, var(--paper-2) 85%, transparent);
+}
+
+.vernier__notch:first-child {
+  transform: translateX(4px);
+}
+
+.vernier__notch:last-child {
+  transform: translateX(calc(-100% - 4px));
+}
+
+.vernier__cursor {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0%;
+  width: 2px;
+  background: var(--signal);
+  transform: translateX(-50%);
+  will-change: left;
+}
+
+.vernier__cursor::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  border-left: 4px solid transparent;
+  border-right: 4px solid transparent;
+  border-top: 5px solid var(--signal);
+}
+
+.vernier__readout {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.66rem;
+  font-weight: 700;
+  color: var(--ink);
+  white-space: nowrap;
+}
+
+.vernier__sep {
+  opacity: 0.35;
+}
+
+@media (max-width: 960px) {
+  .vernier {
+    display: none;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Blueprint Exposure Theme Wipe (View Transitions API)
+   -------------------------------------------------------------------------- */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+::view-transition-old(root) {
+  z-index: 1;
+}
+
+::view-transition-new(root) {
+  z-index: 2;
+  animation: vt-blueprint-expose 560ms var(--ease-servo) both;
+}
+
+@keyframes vt-blueprint-expose {
+  from {
+    clip-path: circle(0px at var(--vt-x, 90%) var(--vt-y, 28px));
+  }
+  to {
+    clip-path: circle(var(--vt-r, 1800px) at var(--vt-x, 90%) var(--vt-y, 28px));
+  }
+}
+
+.vt-exposure-ring {
+  position: fixed;
+  width: 24px;
+  height: 24px;
+  margin-left: -12px;
+  margin-top: -12px;
+  border-radius: 50%;
+  border: 2.5px solid var(--signal);
+  pointer-events: none;
+  z-index: 260;
+  animation: vt-ring-sweep 580ms var(--ease-servo) forwards;
+}
+
+@keyframes vt-ring-sweep {
+  0% {
+    width: 20px;
+    height: 20px;
+    margin-left: -10px;
+    margin-top: -10px;
+    opacity: 0.95;
+  }
+  100% {
+    width: calc(var(--vt-r, 1600px) * 2);
+    height: calc(var(--vt-r, 1600px) * 2);
+    margin-left: calc(var(--vt-r, 1600px) * -1);
+    margin-top: calc(var(--vt-r, 1600px) * -1);
+    opacity: 0;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Hero Masked Glyph Shutter + Live Mechanism Bay
+   -------------------------------------------------------------------------- */
+.glyph-mask {
+  display: inline-block;
+  overflow: hidden;
+  vertical-align: bottom;
+  padding-bottom: 0.04em;
+  margin-bottom: -0.04em;
+}
+
+.glyph-char {
+  display: inline-block;
+  will-change: transform;
+}
+
+.hero__mech-bay {
+  opacity: 1 !important;
+  pointer-events: auto;
+  min-height: 215px;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.hero__mech-bay svg,
+.hero__mech-bay canvas {
+  max-width: 100%;
+}
+
+/* --------------------------------------------------------------------------
+   Upgraded CAD Smart Crosshair (4-Corner Caliper + Verb Tag + Click Pulse)
+   -------------------------------------------------------------------------- */
+.xhair.is-snapped .xhair__box {
+  border-color: color-mix(in srgb, var(--signal) 40%, transparent);
+  background: color-mix(in srgb, var(--signal) 6%, transparent);
+}
+
+.xhair.is-snapped .xhair__box::before,
+.xhair.is-snapped .xhair__box::after {
+  display: none;
+}
+
+.xhair__c {
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  border-color: var(--signal);
+  border-style: solid;
+  border-width: 0;
+  opacity: 0;
+  transition: opacity var(--dur-1) var(--ease-servo);
+}
+
+.xhair.is-snapped .xhair__c {
+  opacity: 1;
+}
+
+.xhair__c--tl { top: -2px; left: -2px; border-top-width: 2px; border-left-width: 2px; }
+.xhair__c--tr { top: -2px; right: -2px; border-top-width: 2px; border-right-width: 2px; }
+.xhair__c--bl { bottom: -2px; left: -2px; border-bottom-width: 2px; border-left-width: 2px; }
+.xhair__c--br { bottom: -2px; right: -2px; border-bottom-width: 2px; border-right-width: 2px; }
+
+.xhair__tag {
+  position: absolute;
+  left: 0;
+  bottom: calc(100% + 5px);
+  padding: 1px 6px;
+  background: var(--signal);
+  color: var(--signal-ink);
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  opacity: 0;
+  transform: translateY(3px);
+  transition: opacity var(--dur-1) var(--ease-servo), transform var(--dur-1) var(--ease-servo);
+}
+
+.xhair.is-snapped .xhair__tag {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.xhair__tag--below {
+  bottom: auto;
+  top: calc(100% + 5px);
+}
+
+.xhair.is-locked .xhair__box {
+  border-color: var(--signal);
+  background: color-mix(in srgb, var(--signal) 18%, transparent);
+}
+
+/* Concentric CAD registration click pulse */
+.xhair-pulse {
+  position: fixed;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+  z-index: calc(var(--z-cursor) - 1);
+}
+
+.xhair-pulse i,
+.xhair-pulse b {
+  position: absolute;
+  left: 0;
+  top: 0;
+  border-radius: 50%;
+  transform: translate(-50%, -50%) scale(0.2);
+  border: 1.5px solid var(--signal);
+}
+
+.xhair-pulse i {
+  width: 44px;
+  height: 44px;
+  animation: xhair-ring 420ms var(--ease-servo) forwards;
+}
+
+.xhair-pulse b {
+  width: 22px;
+  height: 22px;
+  border-style: dashed;
+  animation: xhair-ring 340ms var(--ease-servo) 50ms forwards;
+}
+
+@keyframes xhair-ring {
+  0% {
+    transform: translate(-50%, -50%) scale(0.2);
+    opacity: 0.95;
+  }
+  100% {
+    transform: translate(-50%, -50%) scale(1.45);
+    opacity: 0;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Projects: 45° Laser Section-Cut Beam, Hover Registration & Magnetic CTA
+   -------------------------------------------------------------------------- */
+.sec-cut__beam {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 3px;
+  background: var(--signal);
+  box-shadow: 0 0 12px color-mix(in srgb, var(--signal) 55%, transparent);
+  pointer-events: none;
+  z-index: 3;
+  transform: translateX(0);
+  transition: transform var(--dur-4) var(--ease-servo), opacity var(--dur-2) var(--ease-servo) 560ms;
+}
+
+.sec-cut__beam::after {
+  content: "SEC A–A";
+  position: absolute;
+  top: 12px;
+  left: 8px;
+  padding: 2px 7px;
+  background: var(--signal);
+  color: var(--signal-ink);
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  white-space: nowrap;
+}
+
+.sec-cut.is-revealed .sec-cut__beam {
+  transform: translateX(680px);
+  opacity: 0;
+}
+
+/* Hover registration crop marks on project image frames */
+.proj-reg {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  border-color: var(--signal);
+  border-style: solid;
+  border-width: 0;
+  opacity: 0;
+  pointer-events: none;
+  z-index: 4;
+  transition: opacity var(--dur-2) var(--ease-servo), transform var(--dur-2) var(--ease-servo);
+}
+
+.proj-reg--tl { top: 10px; left: 10px; border-top-width: 2px; border-left-width: 2px; transform: translate(-4px, -4px); }
+.proj-reg--tr { top: 10px; right: 10px; border-top-width: 2px; border-right-width: 2px; transform: translate(4px, -4px); }
+.proj-reg--bl { bottom: 10px; left: 10px; border-bottom-width: 2px; border-left-width: 2px; transform: translate(-4px, 4px); }
+.proj-reg--br { bottom: 10px; right: 10px; border-bottom-width: 2px; border-right-width: 2px; transform: translate(4px, 4px); }
+
+.proj-sheet__img-btn:hover .proj-reg {
+  opacity: 1;
+  transform: translate(0, 0);
+}
+
+/* Magnetic stencil-sweep CTA polish */
+.dwg-btn--magnetic {
+  will-change: transform;
+  transition:
+    background-color var(--dur-1) var(--ease-servo),
+    color var(--dur-1) var(--ease-servo),
+    border-color var(--dur-1) var(--ease-servo),
+    transform 180ms var(--ease-servo);
+}
+
+/* --------------------------------------------------------------------------
+   Project Drawer: Sheet Entrance + Sliding Active-Tab Pill
+   -------------------------------------------------------------------------- */
+.drawer .drawer__sheet {
+  transform: translateX(28px);
+  opacity: 0;
+  transition: transform var(--dur-3) var(--ease-servo), opacity var(--dur-2) var(--ease-servo);
+}
+
+.drawer.is-entered .drawer__sheet {
+  transform: translateX(0);
+  opacity: 1;
+}
+
+.detail-tabs {
+  position: sticky;
+  overflow: hidden;
+}
+
+.detail-tabs__pill {
+  position: absolute;
+  top: 0;
+  left: 0;
+  background: var(--ink);
+  z-index: 0;
+  pointer-events: none;
+  transition:
+    transform var(--dur-2) var(--ease-servo),
+    width var(--dur-2) var(--ease-servo),
+    height var(--dur-2) var(--ease-servo);
+}
+
+.detail-tab {
+  position: relative;
+  z-index: 1;
+}
+
+.detail-tab[aria-selected="true"] {
+  background: transparent;
+  color: var(--paper);
+}
+
+/* --------------------------------------------------------------------------
+   Awards BOM: Cursor-Tracked Floating Certificate Preview Stamp (Desktop)
+   -------------------------------------------------------------------------- */
+.cert-float {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 224px;
+  padding: 6px;
+  border: 2px solid var(--ink);
+  background: var(--paper-elev);
+  box-shadow: 6px 6px 0 var(--ink);
+  pointer-events: none;
+  z-index: 75;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity var(--dur-1) var(--ease-servo), visibility var(--dur-1) var(--ease-servo);
+  will-change: transform;
+}
+
+.cert-float.is-visible {
+  opacity: 1;
+  visibility: visible;
+}
+
+.cert-float__tag {
+  display: block;
+  font-size: 0.64rem;
+  font-weight: 700;
+  color: var(--signal-ink);
+  background: var(--signal);
+  padding: 2px 6px;
+  margin-bottom: 5px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cert-float img {
+  width: 100%;
+  height: 136px;
+  object-fit: cover;
+  border: 1px solid var(--rule-strong);
+  background: #FAF8F4;
+}
+
+@media (hover: none), (pointer: coarse) {
+  .cert-float {
+    display: none !important;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Grades: Interactive Hover Caliper Needle + GD&T Symbol Micro-Kinematics
+   -------------------------------------------------------------------------- */
+.tol-needle {
+  position: absolute;
+  top: -5px;
+  bottom: -5px;
+  width: 1.5px;
+  background: var(--ink);
+  pointer-events: none;
+  opacity: 0;
+  z-index: 4;
+  transition: opacity var(--dur-1) var(--ease-servo);
+}
+
+.tol-needle.is-on {
+  opacity: 1;
+}
+
+.tol-needle::after {
+  content: attr(data-val);
+  position: absolute;
+  bottom: calc(100% + 2px);
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 0 4px;
+  background: var(--ink);
+  color: var(--paper);
+  font-size: 9px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.gdt-sym-glyph {
+  display: inline-block;
+  transition: transform var(--dur-2) var(--ease-servo), color var(--dur-1) var(--ease-servo);
+}
+
+.gdt-frame:hover {
+  border-color: var(--signal);
+}
+
+.gdt-frame[data-gdt-idx="0"]:hover .gdt-sym-glyph {
+  transform: rotate(90deg) scale(1.16);
+}
+.gdt-frame[data-gdt-idx="1"]:hover .gdt-sym-glyph {
+  transform: translateY(-2px) scale(1.14);
+}
+.gdt-frame[data-gdt-idx="2"]:hover .gdt-sym-glyph {
+  transform: skewX(-12deg) translateX(2px);
+}
+.gdt-frame[data-gdt-idx="3"]:hover .gdt-sym-glyph {
+  transform: scale(1.2);
+}
+.gdt-frame[data-gdt-idx="4"]:hover .gdt-sym-glyph {
+  transform: rotate(-18deg) scale(1.14);
+}
+
+/* --------------------------------------------------------------------------
+   Internship: Sequential OP-10 -> OP-20 -> OP-30 Process Connector Rail
+   -------------------------------------------------------------------------- */
+.process-steps {
+  position: relative;
+}
+
+.process-steps::before {
+  content: "";
+  position: absolute;
+  left: 22px;
+  top: 24px;
+  bottom: 24px;
+  width: 2px;
+  background: var(--signal);
+  transform-origin: top center;
+  transform: scaleY(0);
+  transition: transform 780ms var(--ease-servo);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.process-steps.is-traced::before {
+  transform: scaleY(1);
+}
+
+.process-steps li {
+  position: relative;
+  z-index: 1;
+}
+
+/* --------------------------------------------------------------------------
+   Reduced Motion Complete Bypass
+   -------------------------------------------------------------------------- */
+@media (prefers-reduced-motion: reduce) {
+  .sec-cut__beam,
+  .vt-exposure-ring,
+  .xhair-pulse,
+  .cert-float,
+  .tol-needle {
+    display: none !important;
+  }
+  .drawer .drawer__sheet {
+    transform: none;
+    opacity: 1;
+  }
+  .process-steps::before {
+    transform: scaleY(1);
+  }
+  .detail-tabs__pill {
+    display: none;
+  }
+  .detail-tab[aria-selected="true"] {
+    background: var(--ink);
+  }
+}

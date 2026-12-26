@@ -3,13 +3,13 @@ import './styles/base.css';
 import './styles/layout.css';
 import './styles/sections.css';
 import './styles/components.css';
+import './styles/kinetic.css';
 
 import * as CONTENT from './content';
 import type { CertKey, ProjectId, ProjectTabId } from './content';
 import { renderDimDivider } from './ui/dom';
 import { initTheme } from './ui/theme';
 import { initCrosshair } from './ui/crosshair';
-import { initScrollReveals } from './ui/reveal';
 import { initTitleBlockNav, renderTitleBlockNav } from './ui/titleblock';
 import { lightbox } from './ui/lightbox';
 import { ProjectDrawer } from './ui/project-drawer';
@@ -24,6 +24,8 @@ import { renderContactSection } from './sections/contact';
 
 import { resetGearIntro, runGearIntro } from './fx/gear-intro';
 import { mountModelExploder } from './fx/model-exploder';
+
+let replayHeroEntrance: (() => void) | null = null;
 
 function renderApp(): void {
   const app = document.getElementById('app');
@@ -104,11 +106,14 @@ function bindGlobalActions(drawer: ProjectDrawer): void {
       return;
     }
 
-    // Replay Gear Intro Button
-    const replayBtn = target.closest<HTMLButtonElement>('#replay-intro-btn');
+    // Replay Gear Intro Button (topbar [data-replay-intro] or footer #replay-intro-btn)
+    const replayBtn = target.closest<HTMLButtonElement>('[data-replay-intro], #replay-intro-btn');
     if (replayBtn) {
       resetGearIntro();
-      void runGearIntro(document.body, { force: true, ignoreReducedMotion: true });
+      const introRoot = document.getElementById('gear-intro-root') || document.body;
+      void runGearIntro(introRoot, { force: true, ignoreReducedMotion: true }).then(() => {
+        replayHeroEntrance?.();
+      });
     }
   });
 }
@@ -141,7 +146,6 @@ function bootstrap(): void {
   drawer.syncFromHash();
 
   initCrosshair();
-  initScrollReveals();
   initTitleBlockNav();
 
   // Mount lazy 3D exploded gear module (Three.js dynamically imported only near viewport)
@@ -151,14 +155,41 @@ function bootstrap(): void {
       modelUrl: CONTENT.VIEWER_3D.modelPath,
       title: CONTENT.VIEWER_3D.title,
       eyebrow: `${CONTENT.VIEWER_3D.eyebrow} · 3D EXPLODED VIEW`,
-      disclaimer: CONTENT.VIEWER_3D.disclaimer,
       parts: CONTENT.VIEWER_3D.parts,
     });
   }
 
-  // Run parametric involute gear intro (<= 2.2s, plays once, skippable, disabled under reduced motion)
+  // Run cinematic parametric involute gear intro first; dynamically import GSAP/Lenis
+  // and hero mechanism AFTER intro resolves so initial load stays ultra-lean (~45 KB gzip, low TBT).
   const introRoot = document.getElementById('gear-intro-root') || document.body;
-  void runGearIntro(introRoot);
+  void runGearIntro(introRoot).then(async () => {
+    const [{ mountHeroMechanism }, { initKineticScroll }, { initKineticChoreography, playHeroEntrance }] =
+      await Promise.all([
+        import('./fx/hero-mechanism'),
+        import('./ui/kinetic-scroll'),
+        import('./ui/choreography'),
+      ]);
+
+    replayHeroEntrance = playHeroEntrance;
+    playHeroEntrance();
+
+    requestAnimationFrame(() => {
+      const heroEl = document.getElementById('sheet-hero') ?? undefined;
+      const heroMechRoot = document.getElementById('hero-mechanism-root');
+      const heroMech = heroMechRoot
+        ? mountHeroMechanism(heroMechRoot, { interactionRoot: heroEl })
+        : null;
+
+      window.setTimeout(() => {
+        initKineticScroll();
+        window.setTimeout(() => {
+          initKineticChoreography({
+            onHeroScroll: (progress) => heroMech?.setScrollPhase(progress),
+          });
+        }, 60);
+      }, 60);
+    });
+  });
 }
 
 bootstrap();

@@ -1,23 +1,19 @@
 /**
- * Signature Motion Piece #2: Three.js Scroll-Driven Exploded Assembly Viewer
+ * Signature Motion Piece #2: Three.js Scroll-Driven Exploded Assembly Viewer (Kinetic Edition)
  *
- * Renders `gear-module.glb` with a matte technical-drawing / CAD blueprint look
- * (custom matte vellum/blueprint fills + crisp EdgesGeometry outlines + dashed
- * axial assembly centerlines), driven by scroll progress through the section.
- *
- * Key guarantees:
- * - Three.js, GLTFLoader, and OrbitControls are strictly dynamically imported
- *   when the section approaches the viewport (ZERO bytes in the initial bundle).
- * - Numbered GB/T BOM leader-line callouts (01-08) project live from 3D world
- *   anchors with vertical de-overlapping, linked bidirectionally to the 明细表.
- * - Theme-reactive via CSS variables (--paper, --ink, --ink-2, --rule, --signal,
- *   --fea-1..5) in both light "制图纸" and dark "蓝图" modes.
- * - Pauses rendering when offscreen (IntersectionObserver) or tab hidden, and
- *   sleeps automatically when camera & explode factor have settled.
- * - Respects `prefers-reduced-motion: reduce`.
+ * Renders `gear-module.glb` with matte technical-drawing fills + crisp EdgesGeometry
+ * outlines, driven by scroll progress through the section:
+ * - Staggered mechanical disassembly order (bolts → cover → pinion/gear → bearing/housing → shaft)
+ * - Scroll-choreographed 3/4 inspection camera arc (respecting user drag-orbit override)
+ * - 3D axial assembly guide lines (main shaft axis, pinion axis + radial bridge, 6 bolt trails)
+ * - BOM hover X-ray spotlight (highlights selected part in --signal, ghosts others cleanly)
+ * - Auto-orbit toggle (`自动巡航` / `暂停巡航`) alongside 拆解/隐藏盖板/重置视角
+ * - Strictly dynamic import of Three.js / GLTFLoader / OrbitControls (0 bytes in initial bundle)
+ * - Pauses rendering when offscreen/hidden/settled; respects `prefers-reduced-motion`
  */
 
 import type * as THREE from 'three';
+import { servoEase } from './involute';
 
 export type GearPartKey =
   | 'base'
@@ -76,6 +72,8 @@ export const DEFAULT_PARTS: readonly GearPartMeta[] = [
 
 interface ExplodeSpec {
   offset: [number, number, number];
+  /** Staggered disassembly window [start, end] in [0..1] */
+  window: [number, number];
   /** Anchor offset in mesh local coordinates (mm) for BOM leader line */
   anchor: [number, number, number];
   /** Preferred side for BOM callout ('left' | 'right') */
@@ -84,19 +82,33 @@ interface ExplodeSpec {
   shade: number;
 }
 
+// Realistic mechanical disassembly sequence:
+// bolts -> cover -> pinion & gear -> bearing & housing -> shaft
 const EXPLODE_SPECS: Record<GearPartKey, ExplodeSpec> = {
-  base: { offset: [0, 0, 0], anchor: [-58, 4, 22], side: 'left', shade: 0 },
-  housing: { offset: [0, 18, 0], anchor: [-46, 17, 16], side: 'left', shade: 1 },
-  bearing: { offset: [0, 36, 0], anchor: [-35, 16, -10], side: 'left', shade: 2 },
-  shaft: { offset: [0, -34, 0], anchor: [-10, -10, 6], side: 'left', shade: 3 },
-  gear: { offset: [0, 58, 0], anchor: [-30, 35, -8], side: 'left', shade: 2 },
-  pinion: { offset: [24, 58, 0], anchor: [60, 36, 0], side: 'right', shade: 3 },
-  cover: { offset: [0, 94, 0], anchor: [54, 50, -8], side: 'right', shade: 1 },
-  bolts: { offset: [0, 118, 0], anchor: [48, 52, 16], side: 'right', shade: 0 },
+  base: { offset: [0, 0, 0], window: [0.0, 1.0], anchor: [-58, 4, 22], side: 'left', shade: 0 },
+  housing: { offset: [0, 18, 0], window: [0.46, 0.86], anchor: [-46, 17, 16], side: 'left', shade: 1 },
+  bearing: { offset: [0, 36, 0], window: [0.38, 0.8], anchor: [-35, 16, -10], side: 'left', shade: 2 },
+  shaft: { offset: [0, -34, 0], window: [0.54, 0.96], anchor: [-10, -10, 6], side: 'left', shade: 3 },
+  gear: { offset: [0, 58, 0], window: [0.28, 0.7], anchor: [-30, 35, -8], side: 'left', shade: 2 },
+  pinion: { offset: [24, 58, 0], window: [0.24, 0.66], anchor: [60, 36, 0], side: 'right', shade: 3 },
+  cover: { offset: [0, 94, 0], window: [0.12, 0.48], anchor: [54, 50, -8], side: 'right', shade: 1 },
+  bolts: { offset: [0, 118, 0], window: [0.0, 0.34], anchor: [48, 52, 16], side: 'right', shade: 0 },
 };
+
+// Exact 6 bolt circle centers extracted from gear-module.glb (r = 44 mm, 60° pitch)
+const BOLT_CENTERS: ReadonlyArray<[number, number]> = Array.from({ length: 6 }, (_, i) => {
+  const a = (i * Math.PI) / 3;
+  return [44 * Math.cos(a), 44 * Math.sin(a)];
+});
 
 const STYLE_ID = 'fx-model-exploder-styles';
 const SVG_NS = 'http://www.w3.org/2000/svg';
+
+function partSubProgress(globalK: number, [start, end]: [number, number]): number {
+  if (end <= start) return globalK;
+  const raw = Math.max(0, Math.min(1, (globalK - start) / (end - start)));
+  return servoEase(raw);
+}
 
 function prefersReducedMotion(): boolean {
   return (
@@ -118,8 +130,6 @@ interface ThemePalette {
 function parseColorToRgb(raw: string, fallback: [number, number, number]): [number, number, number] {
   const s = raw.trim();
   if (!s) return fallback;
-
-  // Hex #RGB, #RRGGBB, #RRGGBBAA
   if (s.startsWith('#')) {
     const hex = s.slice(1);
     if (hex.length === 3 || hex.length === 4) {
@@ -137,12 +147,8 @@ function parseColorToRgb(raw: string, fallback: [number, number, number]): [numb
       ];
     }
   }
-
-  // rgb(...) / rgba(...)
   const m = s.match(/rgba?\(\s*([\d.]+)[\s,]+([\d.]+)[\s,]+([\d.]+)/i);
-  if (m) {
-    return [Number(m[1]), Number(m[2]), Number(m[3])];
-  }
+  if (m) return [Number(m[1]), Number(m[2]), Number(m[3])];
   return fallback;
 }
 
@@ -157,18 +163,11 @@ function readThemePalette(el: HTMLElement): ThemePalette {
   const get = (prop: string, fb: string) =>
     cs.getPropertyValue(prop).trim() || rootCs.getPropertyValue(prop).trim() || fb;
 
-  const paperRaw = get('--paper', '#EEEBE4');
-  const inkRaw = get('--ink', '#14161A');
-  const ink2Raw = get('--ink-2', '#5B5F66');
-  const ruleRaw = get('--rule', '#14161A1F');
-  const signalRaw = get('--signal', '#FF4F00');
-
-  const paperRgb = parseColorToRgb(paperRaw, [238, 235, 228]);
-  const inkRgb = parseColorToRgb(inkRaw, [20, 22, 26]);
-  const ink2Rgb = parseColorToRgb(ink2Raw, [91, 95, 102]);
-  const ruleRgb = parseColorToRgb(ruleRaw, inkRgb);
-  const signalRgb = parseColorToRgb(signalRaw, [255, 79, 0]);
-
+  const paperRgb = parseColorToRgb(get('--paper', '#EEEBE4'), [238, 235, 228]);
+  const inkRgb = parseColorToRgb(get('--ink', '#14161A'), [20, 22, 26]);
+  const ink2Rgb = parseColorToRgb(get('--ink-2', '#5B5F66'), [91, 95, 102]);
+  const ruleRgb = parseColorToRgb(get('--rule', '#14161A1F'), inkRgb);
+  const signalRgb = parseColorToRgb(get('--signal', '#FF4F00'), [255, 79, 0]);
   const luma = (0.2126 * paperRgb[0] + 0.7152 * paperRgb[1] + 0.0722 * paperRgb[2]) / 255;
 
   return {
@@ -207,7 +206,7 @@ function injectStyles(): void {
 }
 
 .fx-exp:not(.fx-exp--compact) {
-  min-height: 210vh;
+  min-height: 220vh;
 }
 
 .fx-exp-sticky {
@@ -413,8 +412,12 @@ function injectStyles(): void {
   font-weight: 600;
 }
 
+.fx-exp-callout.is-dimmed {
+  opacity: 0.36;
+}
+
 .fx-exp-callout.is-hidden {
-  opacity: 0.25;
+  opacity: 0.22;
 }
 
 .fx-exp-status {
@@ -446,7 +449,7 @@ function injectStyles(): void {
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 8px 14px;
+  gap: 8px 12px;
   padding: 8px 12px;
   border: 1px solid var(--ink, #14161A);
   background: var(--paper, #EEEBE4);
@@ -462,7 +465,7 @@ function injectStyles(): void {
 
 .fx-exp-btn {
   appearance: none;
-  padding: 5px 10px;
+  padding: 5px 9px;
   border: 1px solid var(--ink, #14161A);
   background: transparent;
   color: var(--ink, #14161A);
@@ -496,7 +499,7 @@ function injectStyles(): void {
 }
 
 .fx-exp-slider {
-  width: clamp(90px, 14vw, 150px);
+  width: clamp(84px, 12vw, 138px);
   accent-color: var(--signal, #FF4F00);
   cursor: pointer;
 }
@@ -769,30 +772,32 @@ export function mountModelExploder(
   statusEl.className = 'fx-exp-status';
   statusEl.textContent = '3D 示意装配加载中……';
 
-  // Controls toolbar
+  // Controls toolbar (with Auto-Orbit toggle)
   const controlsBar = document.createElement('div');
   controlsBar.className = 'fx-exp-controls';
   controlsBar.innerHTML = `
     <div class="fx-exp-btn-group">
       <button type="button" class="fx-exp-btn" data-fx-toggle>拆解 ↗</button>
       <button type="button" class="fx-exp-btn" data-fx-cover>隐藏盖板</button>
+      <button type="button" class="fx-exp-btn" data-fx-orbit aria-pressed="false">自动巡航</button>
       <button type="button" class="fx-exp-btn" data-fx-reset>重置视角</button>
     </div>
     <label class="fx-exp-slider-wrap">
       <span>展开度</span>
       <input type="range" class="fx-exp-slider" min="0" max="100" step="1" value="0" aria-label="装配爆炸视图展开度">
     </label>
-    <span class="fx-exp-hint">拖动旋转 · 滚动驱动拆解</span>
+    <span class="fx-exp-hint">拖动旋转 · 悬停透视零件</span>
   `;
 
   const toggleBtn = controlsBar.querySelector('[data-fx-toggle]') as HTMLButtonElement;
   const coverBtn = controlsBar.querySelector('[data-fx-cover]') as HTMLButtonElement;
+  const orbitBtn = controlsBar.querySelector('[data-fx-orbit]') as HTMLButtonElement;
   const resetBtn = controlsBar.querySelector('[data-fx-reset]') as HTMLButtonElement;
   const sliderEl = controlsBar.querySelector('.fx-exp-slider') as HTMLInputElement;
 
   stage.append(canvas, overlaySvg, statusEl, controlsBar);
 
-  // Right BOM rail (明细表)
+  // Right BOM rail (明细表 — clean flow directly from header into columns & 8 parts)
   const rail = document.createElement('aside');
   rail.className = 'fx-exp-rail';
   rail.setAttribute('aria-label', '零件明细表');
@@ -856,12 +861,14 @@ export function mountModelExploder(
     typeof opts.initialExplode === 'number'
       ? Math.max(0, Math.min(1, opts.initialExplode))
       : reduceMotion
-        ? 0.72
+        ? 0.78
         : 0;
 
   let currentExplode = defaultInitExplode;
   let targetExplode = defaultInitExplode;
   let manualOverride = typeof opts.initialExplode === 'number' || isCompact;
+  let userOrbited = false;
+  let autoOrbit = false;
   let lastScrollY = window.scrollY;
 
   // Three.js objects (allocated lazily inside bootThree)
@@ -872,8 +879,9 @@ export function mountModelExploder(
   let controls: import('three/examples/jsm/controls/OrbitControls.js').OrbitControls | null = null;
   let partsRuntime: PartRuntime[] = [];
   let datumLines: THREE.LineSegments | null = null;
-  let axisLines: THREE.LineSegments | null = null;
-  let pinionLinkLine: THREE.Line | null = null;
+  let mainAxisLine: THREE.Line | null = null;
+  let pinionAxisLines: THREE.LineSegments | null = null;
+  let boltGuideLines: THREE.LineSegments | null = null;
   let palette: ThemePalette = readThemePalette(el);
 
   const updateReadout = (val: number) => {
@@ -886,12 +894,39 @@ export function mountModelExploder(
   };
   updateReadout(currentExplode);
 
+  const syncOrbitButton = () => {
+    orbitBtn.textContent = autoOrbit ? '暂停巡航' : '自动巡航';
+    orbitBtn.classList.toggle('is-on', autoOrbit);
+    orbitBtn.setAttribute('aria-pressed', String(autoOrbit));
+    if (controls) {
+      controls.autoRotate = autoOrbit && !reduceMotion;
+      controls.autoRotateSpeed = 1.45;
+    }
+  };
+
   const wake = () => {
     needsRender = true;
     if (!destroyed && booted && isVisible && !document.hidden && !rafId) {
       lastTime = performance.now();
       rafId = requestAnimationFrame(loop);
     }
+  };
+
+  const applyCameraChoreography = (k: number) => {
+    if (!camera || !controls || userOrbited || autoOrbit) return;
+    // Dramatic 3/4 inspection arc synchronized to explode progress
+    const az = 0.62 + 0.36 * k; // ~35.5° -> ~56°
+    const elev = 0.42 + 0.08 * Math.sin(k * Math.PI);
+    const radius = 392 + 108 * k;
+    const targetY = 26 + 38 * k;
+    const targetX = 8 + 6 * k;
+
+    controls.target.set(targetX, targetY, 0);
+    camera.position.set(
+      targetX + radius * Math.cos(elev) * Math.sin(az),
+      targetY + radius * Math.sin(elev),
+      radius * Math.cos(elev) * Math.cos(az)
+    );
   };
 
   const computeScrollProgress = (): number => {
@@ -921,6 +956,8 @@ export function mountModelExploder(
     targetExplode = Math.max(0, Math.min(1, val));
     if (reduceMotion) {
       currentExplode = targetExplode;
+      applyExplodeTransforms(currentExplode);
+      applyCameraChoreography(currentExplode);
       updateReadout(currentExplode);
     }
     wake();
@@ -932,6 +969,13 @@ export function mountModelExploder(
 
   sliderEl.addEventListener('input', () => {
     setExplodeManual(Number(sliderEl.value) / 100);
+  });
+
+  orbitBtn.addEventListener('click', () => {
+    autoOrbit = !autoOrbit;
+    if (autoOrbit) userOrbited = true;
+    syncOrbitButton();
+    wake();
   });
 
   const syncPartVisibility = (part: PartRuntime) => {
@@ -954,8 +998,10 @@ export function mountModelExploder(
     applyThemeColors();
     for (const p of partsRuntime) {
       const isAct = p.key === activePart;
+      const isDim = activePart !== null && !isAct;
       p.bomBtn.classList.toggle('is-active', isAct);
       p.calloutGroup.classList.toggle('is-active', isAct);
+      p.calloutGroup.classList.toggle('is-dimmed', isDim);
     }
     wake();
   };
@@ -969,8 +1015,10 @@ export function mountModelExploder(
 
   resetBtn.addEventListener('click', () => {
     if (!camera || !controls) return;
-    camera.position.set(275, 198, 345);
-    controls.target.set(10, 24 + currentExplode * 36, 0);
+    userOrbited = false;
+    autoOrbit = false;
+    syncOrbitButton();
+    applyCameraChoreography(currentExplode);
     controls.update();
     wake();
   });
@@ -984,10 +1032,8 @@ export function mountModelExploder(
     const inkRgb = parseColorToRgb(palette.ink, [20, 22, 26]);
     const signalRgb = parseColorToRgb(palette.signal, [255, 79, 0]);
 
-    // Transparent canvas so the CSS drafting grid shows cleanly behind the model
     renderer.setClearColor(0x000000, 0);
 
-    // Subtle matte fill palette tailored to light drafting paper vs dark blueprint
     const fillShades = palette.isDark
       ? [
           rgbToHex(mixRgb(paperRgb, [42, 74, 108], 0.45)),
@@ -1007,33 +1053,45 @@ export function mountModelExploder(
     const signalColor = new T.Color(palette.signal);
 
     for (const part of partsRuntime) {
+      const isCover = part.key === 'cover';
       const isSelected = activePart === part.key;
-      const isDimmed = activePart !== null && !isSelected;
+      const isXrayGhost = activePart !== null && !isSelected;
+
       const baseHex = fillShades[part.spec.shade % fillShades.length];
       const baseRgb = parseColorToRgb(baseHex, paperRgb);
       const finalFillHex = isSelected
-        ? rgbToHex(mixRgb(baseRgb, signalRgb, palette.isDark ? 0.3 : 0.18))
+        ? rgbToHex(mixRgb(baseRgb, signalRgb, palette.isDark ? 0.34 : 0.2))
         : baseHex;
 
       for (const fm of part.fillMaterials) {
         fm.color.set(finalFillHex);
-        if (part.key === 'cover') {
-          fm.opacity = isSelected ? 0.36 : isDimmed ? 0.14 : 0.24;
+        if (isXrayGhost) {
+          // X-ray spotlight ghosting: lets engineers see internal gears & bearings clearly
+          fm.transparent = true;
+          fm.opacity = isCover ? 0.06 : palette.isDark ? 0.14 : 0.16;
+          fm.depthWrite = false;
+        } else if (isCover) {
+          fm.transparent = true;
+          fm.opacity = isSelected ? 0.38 : 0.24;
+          fm.depthWrite = false;
         } else {
+          fm.transparent = false;
           fm.opacity = 1;
+          fm.depthWrite = true;
         }
+        fm.needsUpdate = true;
       }
 
       for (const em of part.edgeMaterials) {
         if (isSelected) {
           em.color.copy(signalColor);
           em.opacity = 1;
-        } else if (isDimmed) {
+        } else if (isXrayGhost) {
           em.color.copy(ink2Color);
-          em.opacity = palette.isDark ? 0.52 : 0.4;
+          em.opacity = palette.isDark ? 0.28 : 0.24;
         } else {
-          em.color.copy(part.key === 'cover' ? ink2Color : inkColor);
-          em.opacity = part.key === 'cover' ? 0.76 : 0.94;
+          em.color.copy(isCover ? ink2Color : inkColor);
+          em.opacity = isCover ? 0.76 : 0.94;
         }
       }
     }
@@ -1042,12 +1100,16 @@ export function mountModelExploder(
       const mat = datumLines.material as THREE.LineBasicMaterial;
       mat.color.set(rgbToHex(mixRgb(paperRgb, inkRgb, palette.isDark ? 0.36 : 0.26)));
     }
-    if (axisLines) {
-      const mat = axisLines.material as THREE.LineDashedMaterial;
+    if (mainAxisLine) {
+      const mat = mainAxisLine.material as THREE.LineDashedMaterial;
       mat.color.set(palette.signal);
     }
-    if (pinionLinkLine) {
-      const mat = pinionLinkLine.material as THREE.LineDashedMaterial;
+    if (pinionAxisLines) {
+      const mat = pinionAxisLines.material as THREE.LineDashedMaterial;
+      mat.color.set(palette.signal);
+    }
+    if (boltGuideLines) {
+      const mat = boltGuideLines.material as THREE.LineDashedMaterial;
       mat.color.set(palette.ink2);
     }
   };
@@ -1080,17 +1142,16 @@ export function mountModelExploder(
       }
       part.calloutGroup.style.display = '';
 
+      const pk = partSubProgress(currentExplode, part.spec.window);
       proj.set(
-        part.basePos.x + part.spec.anchor[0] + part.spec.offset[0] * currentExplode,
-        part.basePos.y + part.spec.anchor[1] + part.spec.offset[1] * currentExplode,
-        part.basePos.z + part.spec.anchor[2] + part.spec.offset[2] * currentExplode
+        part.basePos.x + part.spec.anchor[0] + part.spec.offset[0] * pk,
+        part.basePos.y + part.spec.anchor[1] + part.spec.offset[1] * pk,
+        part.basePos.z + part.spec.anchor[2] + part.spec.offset[2] * pk
       );
       proj.project(camera);
 
       const ax = (proj.x * 0.5 + 0.5) * width;
       const ay = (-proj.y * 0.5 + 0.5) * height;
-
-      // Choose left or right margin dynamically based on projected X so leaders stay short & clean
       const side: 'left' | 'right' = ax < width * 0.52 ? 'left' : 'right';
       const item: ProjectedItem = { part, ax, ay, side, labelY: ay };
       if (side === 'left') leftItems.push(item);
@@ -1098,19 +1159,17 @@ export function mountModelExploder(
     }
 
     const padTop = 26;
-    const padBot = 76; // Leave clearance above floating controls bar
+    const padBot = 76;
     const minGap = 28;
 
     const resolveColumn = (items: ProjectedItem[]) => {
       items.sort((a, b) => a.ay - b.ay);
-      // Forward pass: enforce minimum downward spacing
       for (let i = 0; i < items.length; i++) {
         items[i].labelY = Math.max(padTop, Math.min(height - padBot, items[i].ay));
         if (i > 0 && items[i].labelY < items[i - 1].labelY + minGap) {
           items[i].labelY = items[i - 1].labelY + minGap;
         }
       }
-      // Backward pass: keep within bottom bound
       for (let i = items.length - 1; i >= 0; i--) {
         if (items[i].labelY > height - padBot) {
           items[i].labelY = height - padBot;
@@ -1150,7 +1209,6 @@ export function mountModelExploder(
         part.calloutNum.setAttribute('x', badgeX.toFixed(1));
         part.calloutNum.setAttribute('y', labelY.toFixed(1));
 
-        // Position text label cleanly adjacent to balloon
         const nameX = side === 'left' ? badgeX + 16 : badgeX - 16;
         part.calloutName.setAttribute('x', nameX.toFixed(1));
         part.calloutName.setAttribute('y', labelY.toFixed(1));
@@ -1171,19 +1229,55 @@ export function mountModelExploder(
 
   const applyExplodeTransforms = (k: number) => {
     for (const part of partsRuntime) {
+      const pk = partSubProgress(k, part.spec.window);
       part.object.position.set(
-        part.basePos.x + part.spec.offset[0] * k,
-        part.basePos.y + part.spec.offset[1] * k,
-        part.basePos.z + part.spec.offset[2] * k
+        part.basePos.x + part.spec.offset[0] * pk,
+        part.basePos.y + part.spec.offset[1] * pk,
+        part.basePos.z + part.spec.offset[2] * pk
       );
     }
-    if (pinionLinkLine && threeMod) {
-      const posAttr = pinionLinkLine.geometry.getAttribute('position') as THREE.BufferAttribute;
-      posAttr.setXYZ(0, 44, 36 + 58 * k, 0);
-      posAttr.setXYZ(1, 44 + 24 * k, 36 + 58 * k, 0);
-      posAttr.needsUpdate = true;
-      pinionLinkLine.computeLineDistances();
-      pinionLinkLine.visible = k > 0.03;
+
+    const kShaft = partSubProgress(k, EXPLODE_SPECS.shaft.window);
+    const kBolts = partSubProgress(k, EXPLODE_SPECS.bolts.window);
+    const kPinion = partSubProgress(k, EXPLODE_SPECS.pinion.window);
+
+    // Main shaft vertical axial guide line
+    if (mainAxisLine) {
+      const attr = mainAxisLine.geometry.getAttribute('position') as THREE.BufferAttribute;
+      attr.setXYZ(0, 0, -18 - 38 * kShaft, 0);
+      attr.setXYZ(1, 0, 74 + 118 * kBolts, 0);
+      attr.needsUpdate = true;
+      mainAxisLine.computeLineDistances();
+    }
+
+    // Pinion vertical axis + horizontal radial separation bridge
+    if (pinionAxisLines) {
+      const px = 44 + 24 * kPinion;
+      const py = 36 + 58 * kPinion;
+      const attr = pinionAxisLines.geometry.getAttribute('position') as THREE.BufferAttribute;
+      // Segment 0: pinion vertical axis down to housing mating plane
+      attr.setXYZ(0, px, 10, 0);
+      attr.setXYZ(1, px, py + 24, 0);
+      // Segment 1: radial separation bridge from mesh pitch axis x=44 to exploded x=px
+      attr.setXYZ(2, 44, py, 0);
+      attr.setXYZ(3, px, py, 0);
+      attr.needsUpdate = true;
+      pinionAxisLines.computeLineDistances();
+      pinionAxisLines.visible = kPinion > 0.02;
+    }
+
+    // 6 bolt vertical axial trail lines connecting exploded hex bolts down to cover/housing holes
+    if (boltGuideLines) {
+      const attr = boltGuideLines.geometry.getAttribute('position') as THREE.BufferAttribute;
+      const yTop = 28 + 118 * kBolts;
+      for (let i = 0; i < BOLT_CENTERS.length; i++) {
+        const [bx, bz] = BOLT_CENTERS[i];
+        attr.setXYZ(i * 2, bx, 24, bz);
+        attr.setXYZ(i * 2 + 1, bx, yTop, bz);
+      }
+      attr.needsUpdate = true;
+      boltGuideLines.computeLineDistances();
+      boltGuideLines.visible = kBolts > 0.02;
     }
   };
 
@@ -1218,21 +1312,19 @@ export function mountModelExploder(
         currentExplode = targetExplode;
       }
       applyExplodeTransforms(currentExplode);
+      applyCameraChoreography(currentExplode);
       updateReadout(currentExplode);
-      // Gently elevate camera focus as assembly expands vertically
-      controls.target.y = 24 + currentExplode * 36;
       needsRender = true;
     }
 
     const controlsUpdated = controls.update();
-    if (controlsUpdated || needsRender) {
+    if (controlsUpdated || needsRender || (autoOrbit && !reduceMotion)) {
       renderer.render(scene, camera);
       updateCallouts();
       needsRender = false;
     }
 
-    // Keep looping only while animating explode or damping OrbitControls
-    if (movingExplode || controlsUpdated) {
+    if (movingExplode || controlsUpdated || (autoOrbit && !reduceMotion)) {
       rafId = requestAnimationFrame(loop);
     }
   };
@@ -1260,7 +1352,7 @@ export function mountModelExploder(
 
       scene = new THREE.Scene();
 
-      // Balanced studio-drafting lighting (matte architectural CAD shading, zero glare)
+      // Matte architectural CAD drafting lighting
       scene.add(new THREE.AmbientLight(0xffffff, 0.78));
       scene.add(new THREE.HemisphereLight(0xffffff, 0xc9c3b8, 0.55));
       const keyLight = new THREE.DirectionalLight(0xffffff, 0.65);
@@ -1271,7 +1363,6 @@ export function mountModelExploder(
       scene.add(rimLight);
 
       camera = new THREE.PerspectiveCamera(32, 1, 2, 2400);
-      camera.position.set(275, 198, 345);
 
       controls = new OrbitControls(camera, canvas);
       controls.enableDamping = !reduceMotion;
@@ -1281,8 +1372,14 @@ export function mountModelExploder(
       controls.minDistance = 170;
       controls.maxDistance = 680;
       controls.maxPolarAngle = Math.PI * 0.82;
-      controls.target.set(10, 24 + currentExplode * 36, 0);
       controls.addEventListener('change', wake);
+      controls.addEventListener('start', () => {
+        userOrbited = true;
+        if (autoOrbit) {
+          autoOrbit = false;
+          syncOrbitButton();
+        }
+      });
 
       // Drafting ground datum circle + crosshair ticks at Y = 0
       const datumPts: number[] = [];
@@ -1296,7 +1393,6 @@ export function mountModelExploder(
           Math.cos(a1) * rDatum, 0, Math.sin(a1) * rDatum
         );
       }
-      // Crosshair axes extending slightly beyond datum ring
       datumPts.push(-92, 0, 0, 92, 0, 0, 0, 0, -92, 0, 0, 92);
       const datumGeo = new THREE.BufferGeometry();
       datumGeo.setAttribute('position', new THREE.Float32BufferAttribute(datumPts, 3));
@@ -1306,46 +1402,60 @@ export function mountModelExploder(
       );
       scene.add(datumLines);
 
-      // Vertical assembly axis centerline (main shaft axis x=0, z=0)
-      const axisGeo = new THREE.BufferGeometry();
-      axisGeo.setAttribute(
-        'position',
-        new THREE.Float32BufferAttribute([0, -58, 0, 0, 188, 0], 3)
-      );
-      axisLines = new THREE.LineSegments(
-        axisGeo,
+      // 3D Axial Guide #1: Main shaft vertical centerline
+      const mainAxisGeo = new THREE.BufferGeometry();
+      mainAxisGeo.setAttribute('position', new THREE.Float32BufferAttribute([0, -20, 0, 0, 80, 0], 3));
+      mainAxisLine = new THREE.Line(
+        mainAxisGeo,
         new THREE.LineDashedMaterial({
           color: 0xff4f00,
           dashSize: 6,
           gapSize: 4,
           transparent: true,
-          opacity: 0.55,
+          opacity: 0.65,
         })
       );
-      axisLines.computeLineDistances();
-      scene.add(axisLines);
+      mainAxisLine.computeLineDistances();
+      scene.add(mainAxisLine);
 
-      // Radial explosion link line for pinion
-      const pLinkGeo = new THREE.BufferGeometry();
-      pLinkGeo.setAttribute(
+      // 3D Axial Guide #2: Pinion axis + radial separation bridge
+      const pinionAxisGeo = new THREE.BufferGeometry();
+      pinionAxisGeo.setAttribute(
         'position',
-        new THREE.Float32BufferAttribute([44, 36, 0, 44, 36, 0], 3)
+        new THREE.Float32BufferAttribute([44, 10, 0, 44, 60, 0, 44, 36, 0, 44, 36, 0], 3)
       );
-      pinionLinkLine = new THREE.Line(
-        pLinkGeo,
+      pinionAxisLines = new THREE.LineSegments(
+        pinionAxisGeo,
+        new THREE.LineDashedMaterial({
+          color: 0xff4f00,
+          dashSize: 4.5,
+          gapSize: 3.5,
+          transparent: true,
+          opacity: 0.65,
+        })
+      );
+      pinionAxisLines.computeLineDistances();
+      pinionAxisLines.visible = false;
+      scene.add(pinionAxisLines);
+
+      // 3D Axial Guide #3: 6 vertical bolt drop guide lines (exact r = 44 mm bolt circle)
+      const boltPts = new Float32Array(BOLT_CENTERS.length * 6);
+      const boltGeo = new THREE.BufferGeometry();
+      boltGeo.setAttribute('position', new THREE.BufferAttribute(boltPts, 3));
+      boltGuideLines = new THREE.LineSegments(
+        boltGeo,
         new THREE.LineDashedMaterial({
           color: 0x5b5f66,
           dashSize: 4,
-          gapSize: 3,
+          gapSize: 3.5,
           transparent: true,
-          opacity: 0.7,
+          opacity: 0.52,
         })
       );
-      pinionLinkLine.computeLineDistances();
-      pinionLinkLine.visible = false;
-      scene.add(pinionLinkLine);
+      boltGuideLines.visible = false;
+      scene.add(boltGuideLines);
 
-      // Load GLB (fallback to window.__GLB_DATA if embedded)
+      // Load GLB
       const winWithGlb = window as unknown as { __GLB_DATA?: string };
       const loadSrc = modelUrl || winWithGlb.__GLB_DATA || './models/gear-module.glb';
       const loader = new GLTFLoader();
@@ -1355,7 +1465,7 @@ export function mountModelExploder(
       const modelRoot = gltf.scene;
       scene.add(modelRoot);
 
-      // Convert each named part to matte technical-drawing fill + crisp EdgesGeometry linework
+      // Build matte technical-drawing fills + crisp EdgesGeometry outlines
       for (const meta of partsMeta) {
         let targetObj: THREE.Object3D | undefined;
         modelRoot.traverse((child) => {
@@ -1373,7 +1483,6 @@ export function mountModelExploder(
         });
 
         for (const mesh of meshes) {
-          // Ensure smooth/flat normals exist (trimesh GLBs may omit vertex normals)
           if (!mesh.geometry.getAttribute('normal')) {
             mesh.geometry.computeVertexNormals();
           }
@@ -1404,7 +1513,7 @@ export function mountModelExploder(
           edgeMaterials.push(edgeMat);
         }
 
-        // Build SVG BOM callout element for this part
+        // SVG BOM callout
         const g = svgEl('g', { class: 'fx-exp-callout' });
         const line = svgEl('polyline', { class: 'fx-exp-callout-line' });
         const dot = svgEl('circle', { r: 2.8, class: 'fx-exp-callout-dot' });
@@ -1439,7 +1548,6 @@ export function mountModelExploder(
           calloutName: nameTxt,
         };
 
-        // Bidirectional hover + click wiring between BOM table and 3D SVG callouts
         const onEnter = () => setActivePart(meta.key);
         const onLeave = () => {
           if (activePart === meta.key) setActivePart(null);
@@ -1467,6 +1575,8 @@ export function mountModelExploder(
         currentExplode = targetExplode;
       }
       applyExplodeTransforms(currentExplode);
+      applyCameraChoreography(currentExplode);
+      controls.update();
       updateReadout(currentExplode);
       applyThemeColors();
       resizeRenderer();
@@ -1513,11 +1623,9 @@ export function mountModelExploder(
     bootObserver.observe(root);
   }
 
-  // Resize observer on stage
   const resizeObserver = new ResizeObserver(() => resizeRenderer());
   resizeObserver.observe(stage);
 
-  // Theme change observers (data-theme / class / prefers-color-scheme)
   const themeMutationObserver = new MutationObserver(() => {
     applyThemeColors();
     wake();

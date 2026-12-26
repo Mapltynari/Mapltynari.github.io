@@ -1,5 +1,6 @@
 import type { ContentBundle, Project, ProjectId, ProjectTabId } from './content-types';
 import { esc, trapFocus } from './dom';
+import { pauseScroll, resumeScroll } from './scroll-bus';
 import { lightbox } from './lightbox';
 import { bindImageViewers, renderImageViewer } from './viewer';
 import { bindCompareBlocks, renderCompareBlock } from './compare';
@@ -77,8 +78,14 @@ export class ProjectDrawer {
 
     this.renderShell(project);
 
+    const wasOpen = this.isOpen();
     this.root.hidden = false;
     document.body.classList.add('modal-open');
+    if (!wasOpen) {
+      pauseScroll();
+      this.root.classList.remove('is-entered');
+      requestAnimationFrame(() => this.root?.classList.add('is-entered'));
+    }
     this.bodyEl.scrollTop = 0;
 
     this.releaseTrap?.();
@@ -99,7 +106,9 @@ export class ProjectDrawer {
     this.bodyEl?.querySelectorAll('video').forEach((v) => v.pause());
 
     this.root.hidden = true;
+    this.root.classList.remove('is-entered');
     document.body.classList.remove('modal-open');
+    resumeScroll();
     this.releaseTrap?.();
     this.releaseTrap = null;
     this.currentProjectId = null;
@@ -151,6 +160,7 @@ export class ProjectDrawer {
       </div>
 
       <div class="detail-tabs" role="tablist" aria-label="项目详情分区">
+        <span class="detail-tabs__pill" id="drawer-tab-pill" aria-hidden="true"></span>
         ${tabsHtml}
       </div>
 
@@ -438,6 +448,16 @@ export class ProjectDrawer {
     const panel = this.bodyEl.querySelector<HTMLElement>('#drawer-tab-panel');
     if (!panel) return;
 
+    const syncTabPill = () => {
+      const tabsWrap = this.bodyEl?.querySelector<HTMLElement>('.detail-tabs');
+      const pill = this.bodyEl?.querySelector<HTMLElement>('#drawer-tab-pill');
+      const activeBtn = tabsWrap?.querySelector<HTMLElement>('.detail-tab[aria-selected="true"]');
+      if (!tabsWrap || !pill || !activeBtn) return;
+      pill.style.width = `${activeBtn.offsetWidth}px`;
+      pill.style.height = `${activeBtn.offsetHeight}px`;
+      pill.style.transform = `translate3d(${activeBtn.offsetLeft}px, ${activeBtn.offsetTop}px, 0)`;
+    };
+
     const switchTab = (nextTab: ProjectTabId) => {
       if (!project.tabs.includes(nextTab)) return;
       // Pause any running video before switching
@@ -447,6 +467,7 @@ export class ProjectDrawer {
       this.bodyEl?.querySelectorAll<HTMLButtonElement>('[data-detail-tab]').forEach((btn) => {
         btn.setAttribute('aria-selected', String(btn.dataset.detailTab === nextTab));
       });
+      syncTabPill();
 
       panel.innerHTML = this.renderTabContent(project, nextTab);
       this.bindPanelWidgets(panel, project, switchTab);
@@ -456,6 +477,8 @@ export class ProjectDrawer {
         history.replaceState(null, '', nextHash);
       }
     };
+
+    requestAnimationFrame(syncTabPill);
 
     this.bodyEl.querySelectorAll<HTMLButtonElement>('[data-detail-tab]').forEach((btn) => {
       btn.addEventListener('click', () => {

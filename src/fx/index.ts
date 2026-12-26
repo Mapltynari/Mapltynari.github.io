@@ -7,6 +7,12 @@ export {
 } from './gear-intro';
 
 export {
+  mountHeroMechanism,
+  type HeroMechanismOptions,
+  type HeroMechanismHandle,
+} from './hero-mechanism';
+
+export {
   mountModelExploder,
   DEFAULT_PARTS,
   DEFAULT_DISCLAIMER,

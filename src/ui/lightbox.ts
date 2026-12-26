@@ -1,4 +1,5 @@
 import { trapFocus } from './dom';
+import { pauseScroll, resumeScroll } from './scroll-bus';
 
 export interface LightboxItem {
   src: string;
@@ -71,6 +72,7 @@ class LightboxController {
 
     this.root.hidden = false;
     document.body.classList.add('modal-open');
+    pauseScroll();
     this.releaseTrap?.();
     this.releaseTrap = trapFocus(this.root);
     this.closeBtn?.focus();
@@ -87,6 +89,7 @@ class LightboxController {
     this.root.hidden = true;
     this.releaseTrap?.();
     this.releaseTrap = null;
+    resumeScroll();
 
     const drawer = document.getElementById('project-drawer');
     if (!drawer || drawer.hidden) {

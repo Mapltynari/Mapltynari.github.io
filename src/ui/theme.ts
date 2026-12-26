@@ -1,6 +1,15 @@
+import { prefersReducedMotion } from './dom';
+
 const STORAGE_KEY = 'tmc-theme';
 
 export type ThemeMode = 'light' | 'dark';
+
+type ViewTransitionDoc = Document & {
+  startViewTransition?: (cb: () => void) => {
+    ready: Promise<void>;
+    finished: Promise<void>;
+  };
+};
 
 export function getTheme(): ThemeMode {
   return document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
@@ -32,13 +41,69 @@ function updateThemeButtons(theme: ThemeMode): void {
   });
 }
 
+function spawnExposureRing(x: number, y: number, radius: number): void {
+  const ring = document.createElement('div');
+  ring.className = 'vt-exposure-ring';
+  ring.setAttribute('aria-hidden', 'true');
+  ring.style.left = `${x}px`;
+  ring.style.top = `${y}px`;
+  ring.style.setProperty('--vt-r', `${Math.ceil(radius)}px`);
+  document.body.appendChild(ring);
+  window.setTimeout(() => ring.remove(), 620);
+}
+
+function toggleWithExposureWipe(trigger: HTMLElement): void {
+  const next: ThemeMode = getTheme() === 'light' ? 'dark' : 'light';
+  const doc = document as ViewTransitionDoc;
+
+  if (prefersReducedMotion() || typeof doc.startViewTransition !== 'function') {
+    applyTheme(next, true);
+    return;
+  }
+
+  const rect = trigger.getBoundingClientRect();
+  const x = Math.round(rect.left + rect.width / 2);
+  const y = Math.round(rect.top + rect.height / 2);
+  const maxR = Math.hypot(
+    Math.max(x, window.innerWidth - x),
+    Math.max(y, window.innerHeight - y),
+  );
+
+  const root = document.documentElement;
+  root.style.setProperty('--vt-x', `${x}px`);
+  root.style.setProperty('--vt-y', `${y}px`);
+  root.style.setProperty('--vt-r', `${Math.ceil(maxR)}px`);
+  root.classList.add('is-theme-wiping');
+
+  spawnExposureRing(x, y, maxR);
+
+  let vt: ReturnType<NonNullable<ViewTransitionDoc['startViewTransition']>> | undefined;
+  try {
+    vt = doc.startViewTransition(() => {
+      applyTheme(next, true);
+    });
+  } catch {
+    root.classList.remove('is-theme-wiping');
+    applyTheme(next, true);
+    return;
+  }
+
+  vt.finished
+    .catch(() => {
+      // ignore aborted transitions
+    })
+    .finally(() => {
+      root.classList.remove('is-theme-wiping');
+    });
+}
+
 export function initTheme(): void {
   updateThemeButtons(getTheme());
 
   document.addEventListener('click', (e) => {
     const target = (e.target as HTMLElement | null)?.closest<HTMLButtonElement>('[data-theme-toggle]');
     if (!target) return;
-    applyTheme(getTheme() === 'light' ? 'dark' : 'light', true);
+    toggleWithExposureWipe(target);
   });
 
   const mq = window.matchMedia('(prefers-color-scheme: dark)');

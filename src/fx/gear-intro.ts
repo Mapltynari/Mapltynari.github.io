@@ -1,16 +1,22 @@
 /**
- * Signature Motion Piece #1: Parametric Involute Meshing Spur Gears Intro
+ * Signature Motion Piece #1: Parametric Involute Meshing Spur Gears Intro (Kinetic Edition)
  *
- * Draws two conjugate GB/T 1357 involute spur gears (m = 4, z1 = 18, z2 = 27,
- * alpha = 20 deg, center distance a = 90.00 mm, ratio i = 1.500) as a live
- * technical drawing, rotates them in exact meshing synchrony for one full
- * pinion revolution, and disassembles / un-draws into the hero section.
+ * 3-phase cinematic blueprint opening (<= 2.25 s total):
+ * - Phase 1 (0–0.45 s): Plotter-pen stroke-dashoffset draw-in of centerlines, pitch
+ *   circles, true GB/T 1357 involute gear profiles (m = 4, z1 = 18, z2 = 27, alpha = 20°),
+ *   and crisp specification readout tick-in.
+ * - Phase 2 (0.45–1.55 s): Torque engagement & full pinion revolution (360° / -240°) with
+ *   an animated FEA Hertzian contact-stress arc pulsing along the 20° line of action and
+ *   live θ₁ / θ₂ / RPM telemetry.
+ * - Phase 3 (1.55–2.22 s): Mechanical split disassembly — both gears translate outward
+ *   radially along the center-distance axis while left/right drafting-sheet shutters part
+ *   along a vivid --signal cutting seam to reveal the hero underneath.
  *
- * - Total duration: 2.05 s (<= 2.2 s budget)
- * - Plays once per visitor via localStorage (override with `{ force: true }`)
- * - Disabled under `prefers-reduced-motion: reduce`
- * - Styled exclusively through CSS custom properties (--paper, --ink, --ink-2,
- *   --rule, --signal, --fea-*) for seamless light / blueprint-dark themes.
+ * - Skippable via button or ESC
+ * - Plays once per visitor via localStorage; supports `{ force: true }` for on-demand replay
+ * - Disabled under `prefers-reduced-motion: reduce` (unless `{ ignoreReducedMotion: true }`)
+ * - Styled exclusively via CSS custom properties (--paper, --ink, --ink-2, --rule,
+ *   --signal, --signal-text, --signal-ink, --fea-1..5).
  */
 
 import {
@@ -23,13 +29,13 @@ import {
 export const GEAR_INTRO_STORAGE_KEY = 'tmc-v7-gear-intro-seen';
 
 export interface GearIntroOptions {
-  /** Play even if the visitor has already seen the intro in localStorage. */
+  /** Play even if the visitor has already seen the intro in localStorage (e.g. Replay button). */
   force?: boolean;
   /** Override localStorage key if needed. */
   storageKey?: string;
   /** Optional debug/preview hook: freeze at a normalized progress [0..1] (disables auto-close). */
   freezeAt?: number;
-  /** Ignore prefers-reduced-motion (only for explicit manual replay / preview). */
+  /** Ignore prefers-reduced-motion (only for explicit preview/testing). */
   ignoreReducedMotion?: boolean;
 }
 
@@ -45,12 +51,12 @@ const SCALE = 3.2; // SVG units per mm
 const CENTER_DIST_MM = (MODULE_MM * (Z1 + Z2)) / 2; // 90.00 mm
 const RATIO = Z2 / Z1; // 1.500
 
-// Total choreography budget: 2050 ms (<= 2200 ms)
-const TOTAL_MS = 2050;
-const DRAW_END_MS = 520;
-const ROTATE_START_MS = 380;
-const ROTATE_END_MS = 1540;
-const EXIT_START_MS = 1540;
+// Total choreography budget: 2220 ms (<= 2300 ms)
+const TOTAL_MS = 2220;
+const DRAW_END_MS = 450;
+const ROTATE_START_MS = 420;
+const ROTATE_END_MS = 1550;
+const EXIT_START_MS = 1550;
 const PINION_SWEEP_DEG = 360; // 1 full pinion revolution -> gear turns -240°
 
 export function hasSeenGearIntro(storageKey = GEAR_INTRO_STORAGE_KEY): boolean {
@@ -96,28 +102,54 @@ function injectStyles(): void {
   z-index: 9990;
   display: grid;
   grid-template-rows: auto 1fr auto;
-  background-color: var(--paper, #EEEBE4);
   color: var(--ink, #14161A);
   font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
   font-variant-numeric: tabular-nums;
   overflow: hidden;
   user-select: none;
   opacity: 1;
-  transition: opacity 180ms cubic-bezier(.2,.7,0,1);
+  transition: opacity 160ms cubic-bezier(.2,.7,0,1);
 }
 
-.fx-intro::before {
-  content: '';
+.fx-intro-shutter {
   position: absolute;
-  inset: 0;
-  pointer-events: none;
+  top: 0;
+  bottom: 0;
+  width: 50%;
+  background-color: var(--paper, #EEEBE4);
   background-image:
     linear-gradient(to right, var(--rule, rgba(20,22,26,0.12)) 1px, transparent 1px),
     linear-gradient(to bottom, var(--rule, rgba(20,22,26,0.12)) 1px, transparent 1px),
     linear-gradient(to right, var(--rule, rgba(20,22,26,0.12)) 1px, transparent 1px),
     linear-gradient(to bottom, var(--rule, rgba(20,22,26,0.12)) 1px, transparent 1px);
   background-size: 20px 20px, 20px 20px, 100px 100px, 100px 100px;
-  opacity: 0.45;
+  pointer-events: none;
+  will-change: transform;
+}
+
+.fx-intro-shutter--l {
+  left: 0;
+  border-right: 1px solid transparent;
+}
+
+.fx-intro-shutter--r {
+  right: 0;
+  border-left: 1px solid transparent;
+}
+
+.fx-intro-seam {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--signal, #FF4F00);
+  pointer-events: none;
+  opacity: 0;
+  transform: scaleY(0);
+  transform-origin: center center;
+  z-index: 3;
 }
 
 .fx-intro-frame {
@@ -126,6 +158,7 @@ function injectStyles(): void {
   border: 1px solid var(--ink, #14161A);
   pointer-events: none;
   opacity: 0.72;
+  z-index: 1;
 }
 
 .fx-intro-frame::after {
@@ -135,22 +168,9 @@ function injectStyles(): void {
   border: 1px solid var(--rule, rgba(20,22,26,0.12));
 }
 
-.fx-intro-bot {
-  position: relative;
-  z-index: 2;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  padding: clamp(22px, 3vw, 38px) clamp(24px, 3.6vw, 44px);
-  font-size: clamp(10px, 1vw, 12px);
-  letter-spacing: 0.06em;
-  color: var(--ink-2, #5B5F66);
-}
-
 .fx-intro-top {
   position: relative;
-  z-index: 2;
+  z-index: 4;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -159,6 +179,19 @@ function injectStyles(): void {
   font-size: clamp(10px, 1vw, 12px);
   letter-spacing: 0.08em;
   text-transform: uppercase;
+  color: var(--ink-2, #5B5F66);
+}
+
+.fx-intro-bot {
+  position: relative;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: clamp(22px, 3vw, 38px) clamp(24px, 3.6vw, 44px);
+  font-size: clamp(10px, 1vw, 12px);
+  letter-spacing: 0.06em;
   color: var(--ink-2, #5B5F66);
 }
 
@@ -221,7 +254,7 @@ function injectStyles(): void {
 
 .fx-intro-stage {
   position: relative;
-  z-index: 1;
+  z-index: 2;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -287,7 +320,7 @@ function injectStyles(): void {
 .fx-intro-svg .fx-loa {
   fill: none;
   stroke: var(--signal, #FF4F00);
-  stroke-width: 1.1;
+  stroke-width: 1.15;
   stroke-dasharray: 5 3;
 }
 
@@ -315,13 +348,6 @@ function injectStyles(): void {
   letter-spacing: 0.04em;
 }
 
-.fx-intro-svg .fx-label-sub {
-  fill: var(--ink-2, #5B5F66);
-  font-family: 'JetBrains Mono', ui-monospace, monospace;
-  font-size: 10.5px;
-  letter-spacing: 0.05em;
-}
-
 .fx-intro-svg .fx-label-accent {
   fill: var(--signal-text, #A83200);
   font-family: 'JetBrains Mono', ui-monospace, monospace;
@@ -333,7 +359,7 @@ function injectStyles(): void {
 .fx-intro-telemetry {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px 20px;
+  gap: 8px 18px;
   align-items: center;
 }
 
@@ -349,7 +375,7 @@ function injectStyles(): void {
 
 .fx-intro-bar {
   width: clamp(90px, 16vw, 180px);
-  height: 3px;
+  height: 4px;
   background: var(--rule, rgba(20,22,26,0.12));
   overflow: hidden;
 }
@@ -358,7 +384,14 @@ function injectStyles(): void {
   display: block;
   height: 100%;
   width: 0%;
-  background: var(--signal, #FF4F00);
+  background: linear-gradient(
+    90deg,
+    var(--fea-1, #2B59C3) 0%,
+    var(--fea-2, #22B5BF) 25%,
+    var(--fea-3, #6CC24A) 50%,
+    var(--fea-4, #F2C230) 75%,
+    var(--fea-5, #E5432A) 100%
+  );
 }
 
 @media (max-width: 640px) {
@@ -408,7 +441,7 @@ function prepDrawable(el: SVGGeometryElement): DrawableStroke {
 }
 
 /**
- * Runs the parametric involute spur-gear opening sequence inside `root`.
+ * Runs the 3-phase parametric involute spur-gear opening sequence inside `root`.
  * Resolves once the sequence finishes, is skipped, or is bypassed via
  * localStorage / prefers-reduced-motion.
  */
@@ -430,7 +463,7 @@ export function runGearIntro(root: HTMLElement, opts: GearIntroOptions = {}): Pr
     const g1 = buildSpurGear({ moduleMm: MODULE_MM, scale: SCALE, teeth: Z1, pressureAngleDeg: PRESSURE_DEG });
     const g2 = buildSpurGear({ moduleMm: MODULE_MM, scale: SCALE, teeth: Z2, pressureAngleDeg: PRESSURE_DEG });
 
-    const centerDistSvg = g1.pitchRadius + g2.pitchRadius; // 90 * 3.2 = 288
+    const centerDistSvg = g1.pitchRadius + g2.pitchRadius; // 288
     const totalW = g1.tipRadius + centerDistSvg + g2.tipRadius;
     const vbW = 1000;
     const vbH = 560;
@@ -440,16 +473,22 @@ export function runGearIntro(root: HTMLElement, opts: GearIntroOptions = {}): Pr
     const pitchX = x1 + g1.pitchRadius;
     const alphaRad = (PRESSURE_DEG * Math.PI) / 180;
 
-    // Container overlay
+    // Container overlay + split drafting-sheet shutters
     const overlay = document.createElement('div');
     overlay.className = 'fx-intro';
     overlay.setAttribute('role', 'dialog');
     overlay.setAttribute('aria-modal', 'true');
     overlay.setAttribute('aria-label', '机械图纸开场动画：渐开线齿轮啮合演示');
 
+    const shutterL = document.createElement('div');
+    shutterL.className = 'fx-intro-shutter fx-intro-shutter--l';
+    const shutterR = document.createElement('div');
+    shutterR.className = 'fx-intro-shutter fx-intro-shutter--r';
+    const seam = document.createElement('div');
+    seam.className = 'fx-intro-seam';
     const frame = document.createElement('div');
     frame.className = 'fx-intro-frame';
-    overlay.appendChild(frame);
+    overlay.append(shutterL, shutterR, seam, frame);
 
     // Top drafting header bar
     const topBar = document.createElement('div');
@@ -458,7 +497,7 @@ export function runGearIntro(root: HTMLElement, opts: GearIntroOptions = {}): Pr
       <div class="fx-intro-meta">
         <span class="fx-intro-tag">DWG // TMC-2026-000</span>
         <strong>INVOLUTE SPUR PAIR · GB/T 1357</strong>
-        <span class="fx-intro-hide-sm">SCALE 3.2:1 · UNIT mm</span>
+        <span class="fx-intro-hide-sm">SCALE 3.2:1 · UNIT MM</span>
       </div>
     `;
 
@@ -480,10 +519,43 @@ export function runGearIntro(root: HTMLElement, opts: GearIntroOptions = {}): Pr
       'aria-hidden': 'true',
     });
 
-    // Static reference / annotation layer
+    // FEA Hertzian contact-stress gradient along the 20° line of action
+    const defs = svgEl('defs');
+    const feaGrad = svgEl('linearGradient', {
+      id: 'fx-intro-fea-grad',
+      x1: '0%',
+      y1: '0%',
+      x2: '100%',
+      y2: '100%',
+    });
+    const stops: Array<[string, string]> = [
+      ['0%', 'var(--fea-1, #2B59C3)'],
+      ['28%', 'var(--fea-2, #22B5BF)'],
+      ['52%', 'var(--fea-4, #F2C230)'],
+      ['76%', 'var(--fea-5, #E5432A)'],
+      ['100%', 'var(--fea-1, #2B59C3)'],
+    ];
+    for (const [offset, color] of stops) {
+      feaGrad.appendChild(svgEl('stop', { offset, 'stop-color': color }));
+    }
+    const feaHalo = svgEl('radialGradient', {
+      id: 'fx-intro-fea-halo',
+      cx: '50%',
+      cy: '50%',
+      r: '50%',
+    });
+    feaHalo.append(
+      svgEl('stop', { offset: '0%', 'stop-color': 'var(--fea-5, #E5432A)', 'stop-opacity': '0.52' }),
+      svgEl('stop', { offset: '42%', 'stop-color': 'var(--fea-4, #F2C230)', 'stop-opacity': '0.26' }),
+      svgEl('stop', { offset: '72%', 'stop-color': 'var(--fea-2, #22B5BF)', 'stop-opacity': '0.12' }),
+      svgEl('stop', { offset: '100%', 'stop-color': 'var(--fea-1, #2B59C3)', 'stop-opacity': '0' }),
+    );
+    defs.append(feaGrad, feaHalo);
+    svg.appendChild(defs);
+
+    // Reference / annotation layer
     const refLayer = svgEl('g', { class: 'fx-layer-ref' });
 
-    // Extended horizontal datum axis through both gear centers
     const hAxis = svgEl('line', {
       x1: (x1 - g1.tipRadius - 42).toFixed(1),
       y1: yc,
@@ -507,7 +579,6 @@ export function runGearIntro(root: HTMLElement, opts: GearIntroOptions = {}): Pr
     });
     refLayer.append(hAxis, vAxis1, vAxis2);
 
-    // Pitch circles (dash-dot in --signal) + subtle base circles
     const pitch1 = svgEl('circle', { cx: x1.toFixed(2), cy: yc, r: g1.pitchRadius.toFixed(2), class: 'fx-pitch' });
     const pitch2 = svgEl('circle', { cx: x2.toFixed(2), cy: yc, r: g2.pitchRadius.toFixed(2), class: 'fx-pitch' });
     const base1 = svgEl('circle', { cx: x1.toFixed(2), cy: yc, r: g1.baseRadius.toFixed(2), class: 'fx-base' });
@@ -519,14 +590,52 @@ export function runGearIntro(root: HTMLElement, opts: GearIntroOptions = {}): Pr
     const loaLen2 = g2.pitchRadius * Math.sin(alphaRad) + 22;
     const loaDx = Math.sin(alphaRad);
     const loaDy = Math.cos(alphaRad);
+    const loaX1 = pitchX - loaLen1 * loaDx;
+    const loaY1 = yc - loaLen1 * loaDy;
+    const loaX2 = pitchX + loaLen2 * loaDx;
+    const loaY2 = yc + loaLen2 * loaDy;
+
     const loaLine = svgEl('line', {
-      x1: (pitchX - loaLen1 * loaDx).toFixed(2),
-      y1: (yc - loaLen1 * loaDy).toFixed(2),
-      x2: (pitchX + loaLen2 * loaDx).toFixed(2),
-      y2: (yc + loaLen2 * loaDy).toFixed(2),
+      x1: loaX1.toFixed(2),
+      y1: loaY1.toFixed(2),
+      x2: loaX2.toFixed(2),
+      y2: loaY2.toFixed(2),
       class: 'fx-loa',
     });
-    // Vertical common tangent at pitch point P (to show pressure angle alpha = 20°)
+
+    // Animated FEA contact-stress arc & Hertzian pulse along the 20° line of action
+    const feaGroup = svgEl('g', { opacity: '0' });
+    const feaHaloCircle = svgEl('circle', {
+      cx: pitchX.toFixed(2),
+      cy: yc,
+      r: 42,
+      fill: 'url(#fx-intro-fea-halo)',
+    });
+    const feaStressArc1 = svgEl('path', {
+      d: `M${(pitchX - 28 * loaDx).toFixed(2)} ${(yc - 28 * loaDy).toFixed(2)} L${(pitchX + 28 * loaDx).toFixed(2)} ${(yc + 28 * loaDy).toFixed(2)}`,
+      stroke: 'url(#fx-intro-fea-grad)',
+      'stroke-width': 6.5,
+      'stroke-linecap': 'round',
+      fill: 'none',
+    });
+    const feaPulseRing = svgEl('circle', {
+      cx: pitchX.toFixed(2),
+      cy: yc,
+      r: 14,
+      fill: 'none',
+      stroke: 'url(#fx-intro-fea-grad)',
+      'stroke-width': 2.0,
+    });
+    const feaTag = svgEl('text', {
+      x: (pitchX - 6).toFixed(1),
+      y: (yc + 128).toFixed(1),
+      'text-anchor': 'middle',
+      class: 'fx-label-accent',
+    });
+    feaTag.textContent = 'σH CONTACT';
+    feaGroup.append(feaHaloCircle, feaStressArc1, feaPulseRing, feaTag);
+
+    // Vertical common tangent at pitch point P + α = 20° arc in open upper V-valley
     const pitchTangent = svgEl('line', {
       x1: pitchX.toFixed(2),
       y1: (yc - 134).toFixed(2),
@@ -534,7 +643,6 @@ export function runGearIntro(root: HTMLElement, opts: GearIntroOptions = {}): Pr
       y2: (yc + 84).toFixed(2),
       class: 'fx-dim-ext',
     });
-    // Pressure angle arc (alpha = 20°) placed cleanly in the open V-valley above the mesh
     const arcR = 114;
     const arcEndX = pitchX - arcR * Math.sin(alphaRad);
     const arcEndY = yc - arcR * Math.cos(alphaRad);
@@ -551,7 +659,6 @@ export function runGearIntro(root: HTMLElement, opts: GearIntroOptions = {}): Pr
     });
     alphaText.textContent = `α = ${PRESSURE_DEG}°`;
 
-    // Pitch point engagement marker
     const pitchDot = svgEl('circle', {
       cx: pitchX.toFixed(2),
       cy: yc,
@@ -567,7 +674,7 @@ export function runGearIntro(root: HTMLElement, opts: GearIntroOptions = {}): Pr
       'stroke-width': 0.9,
       opacity: 0.75,
     });
-    refLayer.append(pitchTangent, loaLine, alphaArc, alphaText, pitchRing, pitchDot);
+    refLayer.append(pitchTangent, loaLine, feaGroup, alphaArc, alphaText, pitchRing, pitchDot);
 
     // Dimensions layer (center distance a = 90.00, Ø72, Ø108)
     const dimLayer = svgEl('g', { class: 'fx-layer-dims' });
@@ -622,7 +729,7 @@ export function runGearIntro(root: HTMLElement, opts: GearIntroOptions = {}): Pr
     d2Txt.textContent = `Ø${MODULE_MM * Z2} (z₂=${Z2})`;
     dimLayer.appendChild(d2Txt);
 
-    // Gear 1 (Pinion, z1 = 18) container (outer handles disassemble translate, inner handles spin)
+    // Gear 1 (Pinion, z1 = 18)
     const gear1Wrap = svgEl('g', { transform: `translate(${x1.toFixed(2)}, ${yc})` });
     const gear1Spin = svgEl('g');
     const gear1ToothEl = svgEl('path', { d: g1.toothPath, class: 'fx-tooth' });
@@ -632,7 +739,6 @@ export function runGearIntro(root: HTMLElement, opts: GearIntroOptions = {}): Pr
       d: buildKeyedBorePath(g1.rootRadius * 0.24, g1.rootRadius * 0.14, g1.rootRadius * 0.08),
       class: 'fx-detail',
     });
-    // 4 machined lightening holes on pinion web
     const g1HoleBcd = g1.rootRadius * 0.6;
     const g1HoleR = g1.rootRadius * 0.11;
     gear1Spin.append(
@@ -655,7 +761,7 @@ export function runGearIntro(root: HTMLElement, opts: GearIntroOptions = {}): Pr
     }
     gear1Wrap.appendChild(gear1Spin);
 
-    // Gear 2 (Driven gear, z2 = 27) container
+    // Gear 2 (Driven gear, z2 = 27)
     const phase2Deg = meshingPhaseDeg(Z2);
     const gear2Wrap = svgEl('g', { transform: `translate(${x2.toFixed(2)}, ${yc})` });
     const gear2Spin = svgEl('g', { transform: `rotate(${phase2Deg.toFixed(3)})` });
@@ -692,27 +798,32 @@ export function runGearIntro(root: HTMLElement, opts: GearIntroOptions = {}): Pr
     stage.appendChild(svg);
     overlay.appendChild(stage);
 
-    // Bottom telemetry bar
+    // Bottom telemetry bar (spec ticks + θ₁/θ₂/RPM)
     const botBar = document.createElement('div');
     botBar.className = 'fx-intro-bot';
     botBar.innerHTML = `
       <div class="fx-intro-telemetry">
-        <span>m=<b class="fx-val">${MODULE_MM}.0</b></span>
-        <span>z₁=<b class="fx-val">${Z1}</b> / z₂=<b class="fx-val">${Z2}</b></span>
-        <span>i=<b class="fx-val">${RATIO.toFixed(3)}</b></span>
-        <span class="fx-intro-hide-sm">a=<b class="fx-val">${CENTER_DIST_MM.toFixed(2)}mm</b></span>
-        <span class="fx-sig" data-fx-angles>θ₁ 000.0° / θ₂ 000.0°</span>
+        <span>m=<b class="fx-val" data-fx-m>0.0</b></span>
+        <span>z₁=<b class="fx-val" data-fx-z1>00</b> / z₂=<b class="fx-val" data-fx-z2>00</b></span>
+        <span>i=<b class="fx-val" data-fx-i>0.000</b></span>
+        <span class="fx-intro-hide-sm">a=<b class="fx-val" data-fx-a>00.00mm</b></span>
+        <span class="fx-sig" data-fx-angles>θ₁ 000.0° / θ₂  000.0° · 000 RPM</span>
       </div>
       <div class="fx-intro-bar" aria-hidden="true"><i data-fx-prog></i></div>
     `;
     overlay.appendChild(botBar);
 
+    const mEl = botBar.querySelector('[data-fx-m]') as HTMLElement;
+    const z1El = botBar.querySelector('[data-fx-z1]') as HTMLElement;
+    const z2El = botBar.querySelector('[data-fx-z2]') as HTMLElement;
+    const iEl = botBar.querySelector('[data-fx-i]') as HTMLElement;
+    const aEl = botBar.querySelector('[data-fx-a]') as HTMLElement;
     const anglesEl = botBar.querySelector('[data-fx-angles]') as HTMLElement;
     const progBarEl = botBar.querySelector('[data-fx-prog]') as HTMLElement;
 
     root.appendChild(overlay);
 
-    // Prepare SVG strokes for draw-in / un-draw animation (must be mounted in DOM first)
+    // Prepare SVG strokes for plotter-pen draw-in / un-draw animation
     const drawables: DrawableStroke[] = [
       prepDrawable(gear1ToothEl),
       prepDrawable(gear2ToothEl),
@@ -742,7 +853,7 @@ export function runGearIntro(root: HTMLElement, opts: GearIntroOptions = {}): Pr
       window.setTimeout(() => {
         overlay.remove();
         resolve();
-      }, 170);
+      }, 160);
     };
 
     const onKeyDown = (e: KeyboardEvent) => {
@@ -760,28 +871,43 @@ export function runGearIntro(root: HTMLElement, opts: GearIntroOptions = {}): Pr
       const overallP = clampedMs / TOTAL_MS;
       progBarEl.style.width = `${(overallP * 100).toFixed(1)}%`;
 
-      // Phase 1: Stroke draw-in (0 .. DRAW_END_MS)
+      // Phase 1: Plotter-pen draw-in & spec tick-in (0 .. DRAW_END_MS)
       const drawT = Math.min(1, clampedMs / DRAW_END_MS);
       const drawEase = servoEase(drawT);
 
-      // Phase 2: Conjugate meshing rotation (ROTATE_START_MS .. ROTATE_END_MS)
+      mEl.textContent = (MODULE_MM * drawEase).toFixed(1);
+      z1El.textContent = String(Math.round(Z1 * drawEase)).padStart(2, '0');
+      z2El.textContent = String(Math.round(Z2 * drawEase)).padStart(2, '0');
+      iEl.textContent = (RATIO * drawEase).toFixed(3);
+      aEl.textContent = `${(CENTER_DIST_MM * drawEase).toFixed(2)}mm`;
+
+      // Phase 2: Torque engagement & meshing rotation (ROTATE_START_MS .. ROTATE_END_MS)
+      const rotDur = ROTATE_END_MS - ROTATE_START_MS;
       const rotRaw =
-        clampedMs <= ROTATE_START_MS
-          ? 0
-          : Math.min(1, (clampedMs - ROTATE_START_MS) / (ROTATE_END_MS - ROTATE_START_MS));
+        clampedMs <= ROTATE_START_MS ? 0 : Math.min(1, (clampedMs - ROTATE_START_MS) / rotDur);
       const rotEase = servoEase(rotRaw);
       const theta1 = PINION_SWEEP_DEG * rotEase;
       const theta2 = -(theta1 / RATIO);
 
-      // Phase 3: Disassemble & un-draw into hero (EXIT_START_MS .. TOTAL_MS)
+      // Numerical derivative for live instantaneous RPM & FEA contact stress intensity
+      const eps = 0.015;
+      const rotVel =
+        rotRaw > 0 && rotRaw < 1
+          ? (servoEase(Math.min(1, rotRaw + eps)) - servoEase(Math.max(0, rotRaw - eps))) / (2 * eps)
+          : 0;
+      // 1 rev in ~1.13s -> ~53 RPM average, peaks ~145 RPM during torque ramp
+      const rpm = Math.round(Math.max(0, rotVel * (60 / (rotDur / 1000))));
+      const stressIntensity = Math.min(1, rotVel * 0.45);
+
+      // Phase 3: Mechanical split disassembly + shutter reveal (EXIT_START_MS .. TOTAL_MS)
       const exitRaw =
         clampedMs <= EXIT_START_MS
           ? 0
           : Math.min(1, (clampedMs - EXIT_START_MS) / (TOTAL_MS - EXIT_START_MS));
       const exitEase = servoEase(exitRaw);
 
-      // Stroke dashoffset: draws in from 1->0, then retracts 0->1 on exit
-      const strokeReveal = drawEase * (1 - exitEase);
+      // Stroke dashoffset: draws in 1->0, then retracts cleanly on split
+      const strokeReveal = drawEase * (1 - exitEase * 0.9);
       for (const item of drawables) {
         item.el.style.strokeDashoffset = (item.length * (1 - strokeReveal)).toFixed(2);
       }
@@ -790,37 +916,66 @@ export function runGearIntro(root: HTMLElement, opts: GearIntroOptions = {}): Pr
         el.style.opacity = innerOpacity.toFixed(3);
       }
 
-      // Annotations & reference circles appear swiftly near end of draw and retract on exit
-      const refOpacity = Math.min(1, drawEase * 1.4) * (1 - exitEase * 1.15);
+      // FEA contact-stress arc pulsing along the 20° line of action during torque engagement
+      if (rotRaw > 0 && exitRaw < 0.45) {
+        const pulse = 0.8 + 0.2 * Math.sin(clampedMs * 0.026);
+        const feaAlpha = Math.min(1, 0.35 + stressIntensity * 1.3) * (1 - exitEase * 2.2);
+        feaGroup.setAttribute('opacity', Math.max(0, feaAlpha).toFixed(3));
+        const arcHalf = 18 + stressIntensity * 42 * pulse;
+        feaStressArc1.setAttribute(
+          'd',
+          `M${(pitchX - arcHalf * loaDx).toFixed(2)} ${(yc - arcHalf * loaDy).toFixed(2)} L${(pitchX + arcHalf * loaDx).toFixed(2)} ${(yc + arcHalf * loaDy).toFixed(2)}`
+        );
+        feaHaloCircle.setAttribute('r', (28 + stressIntensity * 30 * pulse).toFixed(1));
+        feaPulseRing.setAttribute('r', (12 + ((clampedMs * 0.06) % 26)).toFixed(1));
+        feaPulseRing.setAttribute('opacity', (1 - ((clampedMs * 0.06) % 26) / 26).toFixed(2));
+      } else {
+        feaGroup.setAttribute('opacity', '0');
+      }
+
+      // Reference circles & dimensions
+      const refOpacity = Math.min(1, drawEase * 1.4) * (1 - exitEase * 1.35);
       refLayer.style.opacity = Math.max(0, refOpacity).toFixed(3);
 
-      const dimIn = Math.max(0, Math.min(1, (clampedMs - 220) / 260));
-      const dimOpacity = servoEase(dimIn) * (1 - exitEase * 1.25);
+      const dimIn = Math.max(0, Math.min(1, (clampedMs - 200) / 240));
+      const dimOpacity = servoEase(dimIn) * (1 - exitEase * 1.45);
       dimLayer.style.opacity = Math.max(0, dimOpacity).toFixed(3);
-      dimLayer.setAttribute('transform', `translate(0, ${(exitEase * 24).toFixed(2)})`);
+      dimLayer.setAttribute('transform', `translate(0, ${(exitEase * 28).toFixed(2)})`);
 
-      // Disassemble translation: gears separate outward cleanly along their datum axis
-      const sep = exitEase * 68;
+      // Phase 3 split: gears separate radially outward + drafting-sheet shutters slide apart
+      const sep = exitEase * 138;
       gear1Wrap.setAttribute('transform', `translate(${(x1 - sep).toFixed(2)}, ${yc})`);
       gear2Wrap.setAttribute('transform', `translate(${(x2 + sep).toFixed(2)}, ${yc})`);
+      gear1Wrap.style.opacity = Math.max(0, 1 - exitEase * 1.05).toFixed(3);
+      gear2Wrap.style.opacity = Math.max(0, 1 - exitEase * 1.05).toFixed(3);
+
+      // Shutter split starts after initial cutting-seam flash
+      const seamGrow = Math.min(1, exitRaw / 0.25);
+      const shutterSlide = exitRaw <= 0.14 ? 0 : servoEase((exitRaw - 0.14) / 0.86);
+      seam.style.opacity = exitRaw > 0 && exitRaw < 0.45 ? (1 - exitRaw / 0.45).toFixed(3) : '0';
+      seam.style.transform = `scaleY(${seamGrow.toFixed(3)})`;
+
+      shutterL.style.transform = `translate3d(${(-shutterSlide * 102).toFixed(2)}%, 0, 0)`;
+      shutterR.style.transform = `translate3d(${(shutterSlide * 102).toFixed(2)}%, 0, 0)`;
+      if (shutterSlide > 0.01) {
+        shutterL.style.borderRightColor = 'var(--signal, #FF4F00)';
+        shutterR.style.borderLeftColor = 'var(--signal, #FF4F00)';
+      }
+
+      const chromeFade = Math.max(0, 1 - exitEase * 1.7);
+      topBar.style.opacity = chromeFade.toFixed(3);
+      botBar.style.opacity = chromeFade.toFixed(3);
+      frame.style.opacity = (0.72 * chromeFade).toFixed(3);
 
       // Conjugate gear rotations
       gear1Spin.setAttribute('transform', `rotate(${theta1.toFixed(3)})`);
       gear2Spin.setAttribute('transform', `rotate(${(phase2Deg + theta2).toFixed(3)})`);
 
-      // Live angle telemetry
+      // Live angle + RPM telemetry
       const t1Str = theta1.toFixed(1).padStart(5, '0');
       const t2Abs = Math.abs(theta2).toFixed(1).padStart(5, '0');
       const t2Sign = theta2 < -0.05 ? '-' : ' ';
-      anglesEl.textContent = `θ₁ ${t1Str}° / θ₂ ${t2Sign}${t2Abs}°`;
-
-      // Final overlay dissolve into hero
-      if (exitRaw > 0.35) {
-        const fade = Math.max(0, 1 - (exitRaw - 0.35) / 0.65);
-        overlay.style.opacity = fade.toFixed(3);
-      } else {
-        overlay.style.opacity = '1';
-      }
+      anglesEl.textContent = `θ₁ ${t1Str}° / θ₂ ${t2Sign}${t2Abs}° · ${String(rpm).padStart(3, '0')} RPM`;
     };
 
     if (isFrozen) {

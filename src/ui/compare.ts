@@ -1,5 +1,5 @@
 import type { CompareBlock } from './content-types';
-import { esc } from './dom';
+import { esc, prefersReducedMotion } from './dom';
 
 export function renderCompareBlock(block: CompareBlock): string {
   const first = block.pairs[0];
@@ -101,12 +101,65 @@ export function bindCompareBlocks(container: HTMLElement): void {
     if (!slider) return;
 
     let pct = 50;
+    let sweepRaf = 0;
+    let userInteracted = false;
+
+    const cancelSweep = () => {
+      userInteracted = true;
+      if (sweepRaf) {
+        cancelAnimationFrame(sweepRaf);
+        sweepRaf = 0;
+      }
+    };
+
     const setPct = (next: number) => {
       pct = Math.max(2, Math.min(98, next));
       slider.style.setProperty('--p', `${pct.toFixed(1)}%`);
       slider.setAttribute('aria-valuenow', String(Math.round(pct)));
       if (knob) knob.textContent = `‹ ${Math.round(pct)}% ›`;
     };
+
+    // One-shot inviting calibration sweep (22% -> 72% -> 50%) when first visible
+    const runCalibrationSweep = () => {
+      if (prefersReducedMotion() || userInteracted) return;
+      const start = performance.now();
+      const dur = 980;
+      const ease = (t: number) => 1 - Math.pow(1 - t, 3);
+
+      const tick = (now: number) => {
+        if (userInteracted) return;
+        const p = Math.min(1, (now - start) / dur);
+        let val = 50;
+        if (p < 0.24) {
+          val = 50 - 28 * ease(p / 0.24); // 50 -> 22
+        } else if (p < 0.68) {
+          val = 22 + 50 * ease((p - 0.24) / 0.44); // 22 -> 72
+        } else {
+          val = 72 - 22 * ease((p - 0.68) / 0.32); // 72 -> 50
+        }
+        setPct(val);
+        if (p < 1) {
+          sweepRaf = requestAnimationFrame(tick);
+        } else {
+          sweepRaf = 0;
+          setPct(50);
+        }
+      };
+      sweepRaf = requestAnimationFrame(tick);
+    };
+
+    if (!prefersReducedMotion() && typeof IntersectionObserver !== 'undefined') {
+      const io = new IntersectionObserver(
+        (entries) => {
+          if (entries.some((e) => e.isIntersecting)) {
+            io.disconnect();
+            window.setTimeout(runCalibrationSweep, 220);
+          }
+        },
+        { threshold: 0.35 },
+      );
+      io.observe(slider);
+    }
 
     const updateFromClientX = (clientX: number) => {
       const rect = slider.getBoundingClientRect();
@@ -116,6 +169,7 @@ export function bindCompareBlocks(container: HTMLElement): void {
 
     let dragging = false;
     slider.addEventListener('pointerdown', (e) => {
+      cancelSweep();
       dragging = true;
       slider.setPointerCapture(e.pointerId);
       updateFromClientX(e.clientX);
@@ -135,6 +189,7 @@ export function bindCompareBlocks(container: HTMLElement): void {
     });
 
     slider.addEventListener('keydown', (e) => {
+      cancelSweep();
       if (e.key === 'ArrowLeft') {
         e.preventDefault();
         setPct(pct - 5);

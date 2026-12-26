@@ -51,7 +51,7 @@ export function renderGradesSection(
                       <div class="tol-row__top">
                         <span class="tol-row__name">${esc(c.name)}</span>
                         <span class="tol-row__score">
-                          ${c.score}
+                          <span data-score-target="${c.score}">${c.score}</span>
                           <small>/ 100</small>
                         </span>
                       </div>
@@ -171,9 +171,9 @@ export function renderGradesSection(
             .map((group, idx) => {
               const g = GDT_SYMBOLS[idx % GDT_SYMBOLS.length];
               return `
-                <div class="gdt-frame">
+                <div class="gdt-frame" data-gdt-idx="${idx}">
                   <div class="gdt-frame__sym" aria-hidden="true">
-                    <span>${g.sym}</span>
+                    <span class="gdt-sym-glyph">${g.sym}</span>
                     <span class="gdt-frame__datum">${g.datum}</span>
                   </div>
                   <div class="gdt-frame__body">
