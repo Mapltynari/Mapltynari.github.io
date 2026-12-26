@@ -1,0 +1,164 @@
+import './styles/tokens.css';
+import './styles/base.css';
+import './styles/layout.css';
+import './styles/sections.css';
+import './styles/components.css';
+
+import * as CONTENT from './content';
+import type { CertKey, ProjectId, ProjectTabId } from './content';
+import { renderDimDivider } from './ui/dom';
+import { initTheme } from './ui/theme';
+import { initCrosshair } from './ui/crosshair';
+import { initScrollReveals } from './ui/reveal';
+import { initTitleBlockNav, renderTitleBlockNav } from './ui/titleblock';
+import { lightbox } from './ui/lightbox';
+import { ProjectDrawer } from './ui/project-drawer';
+
+import { renderHeroSection, renderTopBar } from './sections/hero';
+import { renderProjectsSection } from './sections/projects';
+import { renderModel3DSection } from './sections/model3d';
+import { renderAwardsSection } from './sections/awards';
+import { renderGradesSection } from './sections/grades';
+import { renderInternshipSection } from './sections/internship';
+import { renderContactSection } from './sections/contact';
+
+import { resetGearIntro, runGearIntro } from './fx/gear-intro';
+import { mountModelExploder } from './fx/model-exploder';
+
+function renderApp(): void {
+  const app = document.getElementById('app');
+  if (!app) return;
+
+  app.innerHTML = `
+    ${renderTopBar(CONTENT.SITE)}
+    <main id="main-content" class="dwg-frame">
+      ${renderHeroSection(CONTENT.SITE)}
+      ${renderDimDivider('SEC 01 → 02', 'L = 420.00 mm', '项目图册 PROJECTS')}
+      ${renderProjectsSection(CONTENT.PROJECTS, CONTENT.TAB_LABELS)}
+      ${renderDimDivider('SEC 02 → 03', 'L = 594.00 mm', '3D 拆解示意 EXPLODED ASM')}
+      ${renderModel3DSection(CONTENT.VIEWER_3D)}
+      ${renderDimDivider('SEC 03 → 04', 'L = 841.00 mm', '获奖明细表 BOM')}
+      ${renderAwardsSection(CONTENT.AWARDS, CONTENT.CERTS_BY_KEY)}
+      ${renderDimDivider('SEC 04 → 05', 'L = 297.00 mm', '成绩与能力 GD&T')}
+      ${renderGradesSection(CONTENT.GRADES, CONTENT.SKILLS, CONTENT.CERTS_BY_KEY)}
+      ${renderDimDivider('SEC 05 → 06', 'L = 210.00 mm', '实习工艺卡 PROCESS')}
+      ${renderInternshipSection(CONTENT.INTERNSHIP, CONTENT.CERTS_BY_KEY)}
+      ${renderDimDivider('SEC 06 → 07', 'L = 148.00 mm', '教育与联系 TITLE BLOCK')}
+      ${renderContactSection(CONTENT.EDUCATION, CONTENT.SITE)}
+    </main>
+    ${renderTitleBlockNav()}
+  `;
+}
+
+function bindGlobalActions(drawer: ProjectDrawer): void {
+  document.addEventListener('click', (e) => {
+    const target = e.target as HTMLElement | null;
+    if (!target) return;
+
+    // Open Project Detail Sheet
+    const projBtn = target.closest<HTMLElement>('[data-open-project]');
+    if (projBtn) {
+      const id = projBtn.dataset.openProject as ProjectId | undefined;
+      const tab = (projBtn.dataset.openTab as ProjectTabId | undefined) || 'overview';
+      if (id && CONTENT.PROJECTS_BY_ID[id]) {
+        drawer.open(id, tab);
+      }
+      return;
+    }
+
+    // Open Certificate Lightbox (with all 7 certs browsable in gallery!)
+    const certBtn = target.closest<HTMLElement>('[data-open-cert]');
+    if (certBtn) {
+      const key = certBtn.dataset.openCert as CertKey | undefined;
+      if (key && CONTENT.CERTS_BY_KEY[key]) {
+        const startIdx = CONTENT.CERTS.findIndex((c) => c.key === key);
+        lightbox.open(
+          CONTENT.CERTS.map((c) => ({
+            src: c.img,
+            cap: c.desc ? `${c.title} — ${c.desc}` : c.title,
+            alt: c.title,
+            code: `CERT // ${c.key.toUpperCase()}`,
+          })),
+          Math.max(0, startIdx),
+        );
+      }
+      return;
+    }
+
+    // Copy Email Button
+    const copyBtn = target.closest<HTMLButtonElement>('[data-copy-email]');
+    if (copyBtn) {
+      const email = copyBtn.dataset.copyEmail || CONTENT.SITE.email;
+      const toast = document.getElementById('copy-toast');
+      const notify = (msg: string) => {
+        if (toast) toast.textContent = msg;
+      };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard
+          .writeText(email)
+          .then(() => notify(`✓ 已复制邮箱：${email}`))
+          .catch(() => fallbackCopy(email, notify));
+      } else {
+        fallbackCopy(email, notify);
+      }
+      return;
+    }
+
+    // Replay Gear Intro Button
+    const replayBtn = target.closest<HTMLButtonElement>('#replay-intro-btn');
+    if (replayBtn) {
+      resetGearIntro();
+      void runGearIntro(document.body, { force: true, ignoreReducedMotion: true });
+    }
+  });
+}
+
+function fallbackCopy(text: string, notify: (msg: string) => void): void {
+  const ta = document.createElement('textarea');
+  ta.value = text;
+  ta.setAttribute('readonly', '');
+  ta.style.position = 'fixed';
+  ta.style.opacity = '0';
+  document.body.appendChild(ta);
+  ta.select();
+  try {
+    document.execCommand('copy');
+    notify(`✓ 已复制邮箱：${text}`);
+  } catch {
+    notify(`请手动复制：${text}`);
+  } finally {
+    document.body.removeChild(ta);
+  }
+}
+
+function bootstrap(): void {
+  renderApp();
+  initTheme();
+  lightbox.init();
+
+  const drawer = new ProjectDrawer(CONTENT);
+  bindGlobalActions(drawer);
+  drawer.syncFromHash();
+
+  initCrosshair();
+  initScrollReveals();
+  initTitleBlockNav();
+
+  // Mount lazy 3D exploded gear module (Three.js dynamically imported only near viewport)
+  const exploderRoot = document.getElementById('model-exploder-root');
+  if (exploderRoot) {
+    mountModelExploder(exploderRoot, {
+      modelUrl: CONTENT.VIEWER_3D.modelPath,
+      title: CONTENT.VIEWER_3D.title,
+      eyebrow: `${CONTENT.VIEWER_3D.eyebrow} · 3D EXPLODED VIEW`,
+      disclaimer: CONTENT.VIEWER_3D.disclaimer,
+      parts: CONTENT.VIEWER_3D.parts,
+    });
+  }
+
+  // Run parametric involute gear intro (<= 2.2s, plays once, skippable, disabled under reduced motion)
+  const introRoot = document.getElementById('gear-intro-root') || document.body;
+  void runGearIntro(introRoot);
+}
+
+bootstrap();

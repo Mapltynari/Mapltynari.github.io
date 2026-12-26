@@ -1,0 +1,124 @@
+/* ==========================================================================
+   DWG / 会动的机械图纸 — Design Tokens
+   Palette, Typography, Grid, Motion (Light Drafting Paper + Dark Blueprint)
+   ========================================================================== */
+
+:root,
+[data-theme="light"] {
+  color-scheme: light;
+
+  /* Core palette (spec §2) */
+  --paper: #EEEBE4;
+  --paper-2: #E4E0D6;
+  --paper-card: #F5F3EE;
+  --paper-elev: #FAF8F4;
+  --ink: #14161A;
+  --ink-2: #5B5F66;
+  --rule: #14161A1F;
+  --rule-strong: #14161A52;
+  --rule-heavy: #14161A;
+  --signal: #FF4F00;
+  --signal-text: #A83200;
+  --signal-ink: #14161A;
+  --signal-soft: #FF4F0018;
+
+  /* FEA Stress Colormap (data & interaction feedback ONLY) */
+  --fea-1: #2B59C3;
+  --fea-2: #22B5BF;
+  --fea-3: #6CC24A;
+  --fea-4: #F2C230;
+  --fea-5: #E5432A;
+  --fea-grad: linear-gradient(
+    90deg,
+    var(--fea-1) 0%,
+    var(--fea-2) 25%,
+    var(--fea-3) 50%,
+    var(--fea-4) 75%,
+    var(--fea-5) 100%
+  );
+
+  /* Hazard stripe (sparingly for warning/status details) */
+  --hazard: repeating-linear-gradient(
+    -45deg,
+    var(--ink) 0 6px,
+    #F2C230 6px 12px
+  );
+
+  /* Grid lines (5mm = 20px minor, 25mm = 100px major) */
+  --grid-minor: rgba(20, 22, 26, 0.045);
+  --grid-major: rgba(20, 22, 26, 0.11);
+  --grain-opacity: 0.032;
+
+  /* Section-cut hatch mask */
+  --hatch-color: rgba(20, 22, 26, 0.22);
+  --backdrop-bg: rgba(20, 22, 26, 0.62);
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  --paper: #0E1620;
+  --paper-2: #131E2C;
+  --paper-card: #162333;
+  --paper-elev: #1B2B3E;
+  --ink: #D8E2EC;
+  --ink-2: #7F93A8;
+  --rule: #D8E2EC1F;
+  --rule-strong: #D8E2EC47;
+  --rule-heavy: #D8E2EC;
+  --signal: #FF6A1F;
+  --signal-text: #FF8747;
+  --signal-ink: #0E1620;
+  --signal-soft: #FF6A1F22;
+
+  --hazard: repeating-linear-gradient(
+    -45deg,
+    #0E1620 0 6px,
+    #F2C230 6px 12px
+  );
+
+  --grid-minor: rgba(140, 185, 230, 0.055);
+  --grid-major: rgba(140, 185, 230, 0.14);
+  --grain-opacity: 0.028;
+
+  --hatch-color: rgba(216, 226, 236, 0.2);
+  --backdrop-bg: rgba(5, 9, 14, 0.78);
+}
+
+:root {
+  /* Typography (spec §3) */
+  --font-zh-display: "Smiley Sans", "PingFang SC", "HarmonyOS Sans SC", "Noto Sans SC", "Microsoft YaHei", sans-serif;
+  --font-en-display: "Archivo", "Helvetica Neue", Arial, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  --font-body: "PingFang SC", "HarmonyOS Sans SC", "Noto Sans SC", "Microsoft YaHei", sans-serif;
+
+  /* Fluid Type Scale */
+  --text-xs: 0.75rem;      /* 12px */
+  --text-sm: 0.875rem;     /* 14px */
+  --text-body: clamp(1rem, 0.98rem + 0.14vw, 1.0625rem); /* 16–17px */
+  --text-lg: clamp(1.125rem, 1.05rem + 0.35vw, 1.35rem);
+  --text-h3: clamp(1.35rem, 1.15rem + 0.9vw, 1.95rem);
+  --text-h2: clamp(2rem, 1.4rem + 2.6vw, 3.75rem);
+  --text-hero-zh: clamp(4.2rem, 13.4vw, 13.5rem);
+  --text-hero-en: clamp(1.1rem, 2.3vw, 2.35rem);
+
+  /* Servo Motion Curves & Durations (spec §5) */
+  --ease-servo: cubic-bezier(0.2, 0.7, 0, 1);
+  --dur-1: 120ms;
+  --dur-2: 240ms;
+  --dur-3: 480ms;
+  --dur-4: 900ms;
+
+  /* Layout geometry */
+  --frame-pad: clamp(12px, 2vw, 28px);
+  --sheet-max: 1420px;
+  --gutter: clamp(16px, 2.2vw, 32px);
+  --z-grain: 1;
+  --z-frame: 2;
+  --z-topbar: 40;
+  --z-titleblock: 50;
+  --z-drawer: 80;
+  --z-lightbox: 90;
+  --z-intro: 100;
+  --z-cursor: 120;
+}

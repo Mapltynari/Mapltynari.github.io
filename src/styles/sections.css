@@ -1,0 +1,1405 @@
+/* ==========================================================================
+   Section Styles — Hero, Projects, 3D Interlude, Awards BOM,
+   Grades & GD&T Skills, Internship Process Card, Education & Contact
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   Sheet 01: Hero / 图框总览
+   -------------------------------------------------------------------------- */
+.hero {
+  border-top: 2px solid var(--ink);
+  padding-top: clamp(32px, 5vw, 72px);
+  padding-bottom: clamp(32px, 5vw, 64px);
+}
+
+.hero__ruler-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding-bottom: 14px;
+  margin-bottom: clamp(18px, 3vw, 36px);
+  border-bottom: 1px dashed var(--rule-strong);
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  color: var(--ink-2);
+  flex-wrap: wrap;
+}
+
+.hero__stamp {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 3px 10px;
+  border: 1.5px solid var(--ink);
+  background: var(--paper-card);
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.hero__stamp::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  background: var(--signal);
+}
+
+.hero__title-wrap {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 16px clamp(16px, 2.2vw, 32px);
+  margin-bottom: clamp(22px, 3vw, 38px);
+}
+
+.hero__name-block {
+  display: flex;
+  align-items: stretch;
+  gap: 12px;
+  min-width: 0;
+}
+
+/* Vertical GB/T Cap-Height Dimension Callout */
+.hero__vdim {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  width: 18px;
+  padding: 6px 0 38px;
+  color: var(--ink-2);
+  flex: none;
+}
+
+.hero__vdim-tick {
+  width: 14px;
+  height: 1.5px;
+  background: var(--ink);
+  opacity: 0.7;
+}
+
+.hero__vdim-line {
+  flex: 1;
+  width: 1px;
+  background: var(--rule-strong);
+  margin: 3px 0;
+}
+
+.hero__vdim-lbl {
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--signal-text);
+  padding: 4px 0;
+}
+
+.hero__name-col {
+  min-width: 0;
+}
+
+.hero__name-zh {
+  font-family: var(--font-zh-display);
+  font-size: var(--text-hero-zh);
+  line-height: 0.94;
+  font-weight: 400;
+  color: var(--ink);
+  letter-spacing: 0.01em;
+}
+
+.hero__en-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-top: 10px;
+  flex-wrap: wrap;
+}
+
+.hero__name-en {
+  display: block;
+  font-family: var(--font-en-display);
+  font-variation-settings: "wdth" var(--en-wdth, 120), "wght" 900;
+  font-size: var(--text-hero-en);
+  line-height: 1;
+  letter-spacing: 0.08em;
+  color: var(--signal-text);
+  text-transform: uppercase;
+}
+
+.hero__en-callout {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.68rem;
+  letter-spacing: 0.08em;
+  color: var(--ink-2);
+  white-space: nowrap;
+}
+
+.hero__en-leader {
+  display: inline-block;
+  width: 28px;
+  height: 1px;
+  background: var(--ink-2);
+  position: relative;
+}
+
+.hero__en-leader::before {
+  content: "";
+  position: absolute;
+  left: -3px;
+  top: -2.5px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--signal);
+}
+
+/* Faint orthographic mechanism schematic in the middle band */
+.hero__schematic {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--ink);
+  opacity: 0.22;
+  pointer-events: none;
+  padding: 0 4px;
+}
+
+[data-theme="dark"] .hero__schematic {
+  opacity: 0.26;
+}
+
+.hero__schematic svg {
+  width: 100%;
+  max-width: 390px;
+  height: auto;
+}
+
+@media (max-width: 1180px) {
+  .hero__title-wrap {
+    grid-template-columns: 1fr auto;
+  }
+  .hero__schematic {
+    display: none;
+  }
+}
+
+@media (max-width: 560px) {
+  .hero__vdim,
+  .hero__en-callout {
+    display: none;
+  }
+}
+
+.hero__datum-box {
+  border: 2px solid var(--ink);
+  background: var(--paper-card);
+  padding: 14px 18px;
+  min-width: 240px;
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  line-height: 1.65;
+}
+
+.hero__datum-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  border-bottom: 1px solid var(--rule);
+  padding: 4px 0;
+}
+
+.hero__datum-row:last-child {
+  border-bottom: 0;
+}
+
+.hero__datum-row span {
+  color: var(--ink-2);
+}
+
+.hero__datum-row strong {
+  color: var(--ink);
+}
+
+.hero__identity-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px 24px;
+  padding: 16px 0;
+  border-top: 2px solid var(--ink);
+  border-bottom: 2px solid var(--ink);
+  margin-bottom: clamp(24px, 3vw, 36px);
+}
+
+.hero__identity {
+  font-family: var(--font-zh-display);
+  font-size: clamp(1.3rem, 2.3vw, 2rem);
+  letter-spacing: 0.03em;
+  color: var(--ink);
+}
+
+.hero__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+/* 3 Key Metrics (Oversized Brutalist Engineering Telemetry) */
+.hero__kpis {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border: 2px solid var(--ink);
+  background: var(--paper-card);
+}
+
+.hero-kpi {
+  position: relative;
+  padding: clamp(18px, 2.5vw, 30px);
+  border-right: 2px solid var(--ink);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.hero-kpi:last-child {
+  border-right: 0;
+}
+
+.hero-kpi__code {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  color: var(--ink-2);
+  display: flex;
+  justify-content: space-between;
+}
+
+.hero-kpi__val {
+  font-family: var(--font-zh-display);
+  font-size: clamp(2.2rem, 4.4vw, 3.8rem);
+  line-height: 1.05;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.hero-kpi:first-child .hero-kpi__val {
+  color: var(--signal-text);
+}
+
+.hero-kpi__label {
+  font-weight: 700;
+  font-size: 0.96rem;
+  color: var(--ink);
+}
+
+.hero-kpi__detail {
+  font-size: 0.85rem;
+  color: var(--ink-2);
+  line-height: 1.5;
+}
+
+.hero-kpi__bar {
+  height: 4px;
+  width: 100%;
+  background: var(--rule);
+  margin-top: 4px;
+  overflow: hidden;
+}
+
+.hero-kpi__bar i {
+  display: block;
+  height: 100%;
+  background: var(--fea-grad);
+}
+
+.hero__corners {
+  margin-top: 18px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  color: var(--ink-2);
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+@media (max-width: 900px) {
+  .hero__title-wrap {
+    grid-template-columns: 1fr;
+  }
+  .hero__datum-box {
+    max-width: 420px;
+  }
+  .hero__kpis {
+    grid-template-columns: 1fr;
+  }
+  .hero-kpi {
+    border-right: 0;
+    border-bottom: 2px solid var(--ink);
+  }
+  .hero-kpi:last-child {
+    border-bottom: 0;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Sheet 02: 项目图册 (3 Project Drawing Sheets)
+   -------------------------------------------------------------------------- */
+.proj-list {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(28px, 4vw, 48px);
+}
+
+.proj-sheet {
+  border: 2px solid var(--ink);
+  background: var(--paper-card);
+  position: relative;
+}
+
+.proj-sheet__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 18px;
+  padding: 10px 18px;
+  border-bottom: 2px solid var(--ink);
+  background: var(--paper-2);
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+}
+
+.proj-sheet__bar-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.proj-sheet__no {
+  font-weight: 700;
+  padding: 2px 8px;
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.proj-sheet__badge {
+  padding: 2px 8px;
+  background: var(--signal);
+  color: var(--signal-ink);
+  font-weight: 700;
+}
+
+.proj-sheet__role {
+  color: var(--ink-2);
+}
+
+.proj-sheet__grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1.15fr);
+}
+
+.proj-sheet__media {
+  border-right: 2px solid var(--ink);
+  display: flex;
+  flex-direction: column;
+  background: var(--paper-2);
+  min-width: 0;
+  height: 100%;
+}
+
+.proj-sheet__img-btn {
+  position: relative;
+  display: block;
+  width: 100%;
+  flex: 1 1 auto;
+  min-height: 360px;
+  overflow: hidden;
+  background: var(--paper-2);
+  text-align: left;
+}
+
+.proj-sheet__img-btn img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform var(--dur-3) var(--ease-servo);
+}
+
+.proj-sheet__img-btn--portrait img {
+  object-fit: cover;
+  object-position: center 6%;
+}
+
+.proj-sheet__img-btn--cover img {
+  object-fit: cover;
+  object-position: center center;
+}
+
+.proj-sheet__img-btn--chart {
+  background-color: var(--paper-2);
+  background-image:
+    linear-gradient(to right, var(--grid-minor) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--grid-minor) 1px, transparent 1px);
+  background-size: 20px 20px;
+}
+
+.proj-sheet__img-btn--chart img {
+  object-fit: contain;
+  padding: 14px;
+}
+
+.proj-sheet__img-btn:hover img {
+  transform: scale(1.025);
+}
+
+.proj-sheet__substrip {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border-top: 1.5px solid var(--ink);
+  background: var(--paper);
+}
+
+.proj-sheet__subthumb {
+  position: relative;
+  aspect-ratio: 16 / 10;
+  border-right: 1px solid var(--rule-strong);
+  background: var(--paper-card);
+  overflow: hidden;
+  padding: 4px;
+}
+
+.proj-sheet__subthumb:last-child {
+  border-right: 0;
+}
+
+.proj-sheet__subthumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  transition: transform var(--dur-2) var(--ease-servo);
+}
+
+.proj-sheet__subthumb:hover img {
+  transform: scale(1.04);
+}
+
+.proj-sheet__img-cap {
+  padding: 8px 14px;
+  border-top: 1px solid var(--rule-strong);
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  color: var(--ink-2);
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.proj-sheet__body {
+  padding: clamp(20px, 2.8vw, 34px);
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  min-width: 0;
+}
+
+.proj-sheet__title {
+  font-family: var(--font-zh-display);
+  font-size: clamp(1.9rem, 3.2vw, 2.8rem);
+  line-height: 1.08;
+  color: var(--ink);
+}
+
+.proj-sheet__sub {
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--signal-text);
+  margin-top: 4px;
+}
+
+.proj-sheet__meta {
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  color: var(--ink-2);
+  line-height: 1.55;
+}
+
+.proj-sheet__lead {
+  font-size: 0.96rem;
+  line-height: 1.72;
+  color: var(--ink);
+  max-width: 38em;
+}
+
+.proj-sheet__specs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  border-top: 1.5px solid var(--ink);
+  border-left: 1.5px solid var(--ink);
+}
+
+.proj-sheet__spec {
+  padding: 10px 12px;
+  border-right: 1.5px solid var(--ink);
+  border-bottom: 1.5px solid var(--ink);
+  background: var(--paper);
+}
+
+.proj-sheet__spec dt {
+  font-family: var(--font-mono);
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: var(--ink);
+  line-height: 1.2;
+}
+
+.proj-sheet__spec dd {
+  font-size: 0.78rem;
+  color: var(--ink-2);
+  margin-top: 4px;
+  line-height: 1.45;
+}
+
+.proj-sheet__tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.tool-tag {
+  padding: 3px 9px;
+  border: 1px solid var(--rule-strong);
+  background: var(--paper);
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  color: var(--ink);
+}
+
+.proj-sheet__tabs-cta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding-top: 6px;
+  margin-top: auto;
+}
+
+@media (max-width: 960px) {
+  .proj-sheet__grid {
+    grid-template-columns: 1fr;
+  }
+  .proj-sheet__media {
+    border-right: 0;
+    border-bottom: 2px solid var(--ink);
+    height: auto;
+  }
+  .proj-sheet__img-btn {
+    flex: none;
+    min-height: 240px;
+    aspect-ratio: 16 / 10;
+  }
+}
+
+@media (max-width: 520px) {
+  .proj-sheet__specs {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Sheet 03: 3D Interlude — Exploded Gear Module (src/fx/model-exploder.ts)
+   -------------------------------------------------------------------------- */
+.sheet--3d {
+  overflow: visible;
+}
+
+.model3d-host {
+  position: relative;
+  width: 100%;
+  overflow: visible;
+}
+
+/* Clear the 54px sticky topbar and leave 46px clearance for bottom titleblock strip */
+.model3d-host .fx-exp-sticky {
+  top: 54px;
+  min-height: min(calc(100svh - 98px), 780px);
+  padding: 10px 0 46px;
+}
+
+.model3d-host .fx-exp-sheet {
+  min-height: min(calc(100svh - 130px), 710px);
+}
+
+/* --------------------------------------------------------------------------
+   Sheet 04: 获奖明细表 (GB/T Bill of Materials Table)
+   -------------------------------------------------------------------------- */
+.bom-table-wrap {
+  border: 2px solid var(--ink);
+  background: var(--paper-card);
+  overflow-x: auto;
+}
+
+.bom-table {
+  width: 100%;
+  border-collapse: collapse;
+  min-width: 680px;
+}
+
+.bom-table th,
+.bom-table td {
+  padding: 14px 16px;
+  text-align: left;
+  border-bottom: 1px solid var(--rule-strong);
+  border-right: 1px solid var(--rule);
+  vertical-align: middle;
+}
+
+.bom-table th:last-child,
+.bom-table td:last-child {
+  border-right: 0;
+}
+
+.bom-table thead th {
+  background: var(--paper-2);
+  border-bottom: 2px solid var(--ink);
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--ink-2);
+  white-space: nowrap;
+}
+
+.bom-table__level-col {
+  min-width: 132px;
+  white-space: nowrap;
+}
+
+.bom-table__level-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.bom-table__date-col {
+  min-width: 158px;
+}
+
+.bom-table__date-col > div:first-child {
+  white-space: nowrap;
+}
+
+/* Mobile <= 640px: reflow BOM rows into stacked cards (zero inner horizontal scroll) */
+@media (max-width: 640px) {
+  .bom-table-wrap {
+    overflow-x: visible;
+    border: 0;
+    background: transparent;
+  }
+
+  .bom-table,
+  .bom-table tbody {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    min-width: 0;
+    width: 100%;
+  }
+
+  .bom-table thead {
+    display: none;
+  }
+
+  .bom-table tbody tr {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    grid-template-areas:
+      "seq level"
+      "name name"
+      "date date"
+      "actions actions";
+    border: 2px solid var(--ink);
+    background: var(--paper-card);
+  }
+
+  .bom-table tbody tr:hover {
+    background: var(--paper-card);
+  }
+
+  .bom-table td {
+    display: block;
+    border: 0;
+    padding: 10px 14px;
+  }
+
+  .bom-table__seq {
+    grid-area: seq;
+    width: auto;
+    display: flex;
+    align-items: center;
+    background: var(--paper-2);
+    border-bottom: 1.5px solid var(--ink);
+    border-right: 1px solid var(--rule-strong);
+    padding: 8px 12px;
+  }
+
+  .bom-table__level-col {
+    grid-area: level;
+    min-width: 0;
+    background: var(--paper-2);
+    border-bottom: 1.5px solid var(--ink);
+    padding: 8px 12px;
+  }
+
+  .bom-table__level-wrap {
+    flex-direction: row;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .bom-table__name {
+    grid-area: name;
+    padding-top: 12px;
+    padding-bottom: 8px;
+  }
+
+  .bom-table__date-col {
+    grid-area: date;
+    min-width: 0;
+    padding-top: 4px;
+    padding-bottom: 10px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 12px;
+    align-items: baseline;
+  }
+
+  .bom-table__date-col > div {
+    margin-top: 0 !important;
+  }
+
+  .bom-table__actions-col {
+    grid-area: actions;
+    border-top: 1px dashed var(--rule-strong);
+    padding: 10px 14px 12px;
+  }
+}
+
+.bom-table tbody tr {
+  transition: background-color var(--dur-1) var(--ease-servo);
+}
+
+.bom-table tbody tr:hover {
+  background: var(--paper-2);
+}
+
+.bom-table__seq {
+  font-family: var(--font-mono);
+  font-weight: 700;
+  color: var(--signal-text);
+  width: 64px;
+}
+
+.bom-table__name strong {
+  display: block;
+  font-size: 0.98rem;
+  color: var(--ink);
+}
+
+.bom-table__sub {
+  display: block;
+  font-size: 0.82rem;
+  color: var(--ink-2);
+  margin-top: 3px;
+  line-height: 1.5;
+}
+
+.bom-table__facts {
+  margin-top: 8px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  font-size: 0.78rem;
+  color: var(--ink-2);
+}
+
+.bom-table__facts span b {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.level-pill {
+  display: inline-block;
+  padding: 3px 9px;
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  font-weight: 700;
+  border: 1.5px solid var(--ink);
+  white-space: nowrap;
+}
+
+.level-pill--nat {
+  background: var(--signal);
+  color: var(--signal-ink);
+}
+
+.level-pill--prov {
+  background: var(--paper-2);
+  color: var(--ink);
+}
+
+.cert-thumb-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 5px 10px 5px 5px;
+  border: 1.5px solid var(--ink);
+  background: var(--paper);
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 700;
+  transition: background-color var(--dur-1) var(--ease-servo), color var(--dur-1) var(--ease-servo);
+}
+
+.cert-thumb-btn img {
+  width: 44px;
+  height: 32px;
+  object-fit: cover;
+  border: 1px solid var(--rule-strong);
+}
+
+.cert-thumb-btn:hover {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+/* --------------------------------------------------------------------------
+   Sheet 05: 成绩与能力 (Tolerance-Band Charts + GD&T Feature Control Frames)
+   -------------------------------------------------------------------------- */
+.grades-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+  gap: 24px;
+  margin-bottom: 32px;
+}
+
+.dwg-panel {
+  border: 2px solid var(--ink);
+  background: var(--paper-card);
+  padding: clamp(18px, 2.5vw, 28px);
+}
+
+.dwg-panel__head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  padding-bottom: 12px;
+  margin-bottom: 18px;
+  border-bottom: 1.5px solid var(--ink);
+}
+
+.dwg-panel__title {
+  font-family: var(--font-zh-display);
+  font-size: 1.45rem;
+  font-weight: 400;
+}
+
+.dwg-panel__tag {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  color: var(--ink-2);
+}
+
+/* Tolerance-band horizontal bar chart */
+.grades-panel--courses {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 24px;
+}
+
+.tol-list {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.tol-row__top {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-bottom: 6px;
+  gap: 12px;
+}
+
+.tol-row__name {
+  font-weight: 600;
+  font-size: 0.94rem;
+}
+
+.tol-row__score {
+  font-family: var(--font-mono);
+  font-weight: 700;
+  font-size: 0.95rem;
+}
+
+.tol-row__score small {
+  color: var(--ink-2);
+  font-weight: 400;
+  margin-left: 6px;
+}
+
+.tol-track {
+  position: relative;
+  height: 26px;
+  border: 1.5px solid var(--ink);
+  background: repeating-linear-gradient(
+    90deg,
+    transparent 0 calc(10% - 1px),
+    var(--rule) calc(10% - 1px) 10%
+  );
+}
+
+.tol-bar {
+  position: absolute;
+  inset: 2px auto 2px 2px;
+  background: var(--fea-grad);
+  background-size: 100% 100%;
+  transition: width var(--dur-4) var(--ease-servo);
+}
+
+.tol-bar::after {
+  content: "";
+  position: absolute;
+  right: -2px;
+  top: -4px;
+  bottom: -4px;
+  width: 3px;
+  background: var(--ink);
+}
+
+.tol-ruler {
+  position: relative;
+  margin-top: 10px;
+  height: 20px;
+  font-size: 0.68rem;
+  color: var(--ink-2);
+  border-top: 1px solid var(--rule-strong);
+}
+
+.tol-ruler span {
+  position: absolute;
+  top: 4px;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+
+.tol-ruler span:first-child {
+  transform: none;
+}
+
+.tol-ruler__end {
+  right: 0;
+  left: auto;
+  transform: none !important;
+}
+
+.grades-bom-foot {
+  border: 1.5px solid var(--ink);
+  background: var(--paper);
+}
+
+.grades-bom-stats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  border-bottom: 1.5px solid var(--ink);
+  background: var(--paper-2);
+}
+
+.grades-bom-stats > div {
+  padding: 10px 14px;
+  border-right: 1px solid var(--ink);
+}
+
+.grades-bom-stats > div:last-child {
+  border-right: 0;
+}
+
+.grades-bom-stats span {
+  display: block;
+  font-size: 0.66rem;
+  color: var(--ink-2);
+  letter-spacing: 0.06em;
+}
+
+.grades-bom-stats strong {
+  display: block;
+  margin-top: 2px;
+  font-size: 0.98rem;
+  color: var(--ink);
+}
+
+.grades-bom-note {
+  padding: 12px 14px;
+}
+
+.grades-bom-note__tag {
+  display: block;
+  font-size: 0.66rem;
+  color: var(--signal-text);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  margin-bottom: 5px;
+}
+
+.grades-note {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: 0;
+  font-size: 0.86rem;
+  color: var(--ink);
+  line-height: 1.65;
+  max-width: 38em;
+}
+
+.grades-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.rank-hero {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.rank-hero__big {
+  font-family: var(--font-zh-display);
+  font-size: clamp(2.8rem, 4.8vw, 4.2rem);
+  line-height: 1;
+  color: var(--signal-text);
+}
+
+.cet-breakdown {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin: 14px 0;
+}
+
+.cet-cell {
+  padding: 8px 10px;
+  border: 1px solid var(--rule-strong);
+  background: var(--paper);
+}
+
+.cet-cell span {
+  display: block;
+  font-size: 0.74rem;
+  color: var(--ink-2);
+}
+
+.cet-cell strong {
+  font-family: var(--font-mono);
+  font-size: 1.05rem;
+}
+
+/* GD&T Feature Control Frames for Skills */
+.gdt-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 14px;
+}
+
+.gdt-frame {
+  display: grid;
+  grid-template-columns: 44px 1fr;
+  border: 2px solid var(--ink);
+  background: var(--paper-card);
+}
+
+.gdt-frame__sym {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  border-right: 2px solid var(--ink);
+  background: var(--paper-2);
+  font-family: var(--font-mono);
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--signal-text);
+  padding: 10px 4px;
+}
+
+.gdt-frame__datum {
+  font-size: 0.65rem;
+  padding: 1px 4px;
+  border: 1px solid var(--ink);
+  color: var(--ink);
+  background: var(--paper-card);
+}
+
+.gdt-frame__body {
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.gdt-frame__cat {
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--ink);
+  border-bottom: 1px solid var(--rule);
+  padding-bottom: 6px;
+}
+
+.gdt-frame__items {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+@media (max-width: 900px) {
+  .grades-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Sheet 06: 实习工艺卡 (威拉里 Process Sheet)
+   -------------------------------------------------------------------------- */
+.process-card {
+  border: 2px solid var(--ink);
+  background: var(--paper-card);
+}
+
+.process-card__head {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  border-bottom: 2px solid var(--ink);
+  background: var(--paper-2);
+}
+
+.process-card__cell {
+  padding: 12px 16px;
+  border-right: 1.5px solid var(--ink);
+}
+
+.process-card__cell:last-child {
+  border-right: 0;
+}
+
+.process-card__cell span {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  color: var(--ink-2);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.process-card__cell strong {
+  display: block;
+  margin-top: 4px;
+  font-size: 0.96rem;
+}
+
+.process-card__body {
+  padding: clamp(16px, 2vw, 24px);
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+  gap: 22px;
+  align-items: start;
+}
+
+.process-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.process-steps li {
+  display: grid;
+  grid-template-columns: 44px 1fr;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--rule-strong);
+  background: var(--paper);
+}
+
+.process-steps__op {
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--signal-text);
+  border-right: 1px solid var(--rule-strong);
+  display: flex;
+  align-items: center;
+}
+
+.process-metrics {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  border-top: 2px solid var(--ink);
+}
+
+.process-metric {
+  padding: 18px 14px;
+  border-right: 1.5px solid var(--ink);
+  background: var(--paper);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.process-metric:last-child {
+  border-right: 0;
+}
+
+.process-metric__val {
+  font-family: var(--font-zh-display);
+  font-size: clamp(1.8rem, 2.8vw, 2.5rem);
+  line-height: 1.05;
+  color: var(--signal-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.process-metric__lbl {
+  font-size: 0.82rem;
+  color: var(--ink-2);
+}
+
+@media (max-width: 960px) {
+  .process-card__head {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .process-card__cell {
+    border-bottom: 1px solid var(--ink);
+  }
+  .process-card__body {
+    grid-template-columns: 1fr;
+  }
+  .process-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .process-metric {
+    border-bottom: 1.5px solid var(--ink);
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Sheet 07: 教育背景与联系 (Master Drawing Title Block)
+   -------------------------------------------------------------------------- */
+.contact-sheet {
+  border-bottom: 2px solid var(--ink);
+}
+
+.edu-contact-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 24px;
+}
+
+.course-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.course-chip {
+  padding: 5px 11px;
+  border: 1px solid var(--rule-strong);
+  background: var(--paper);
+  font-size: 0.84rem;
+}
+
+.master-tb {
+  border: 2px solid var(--ink);
+  background: var(--paper-card);
+  display: flex;
+  flex-direction: column;
+}
+
+.master-tb__main {
+  padding: 24px;
+  border-bottom: 2px solid var(--ink);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.master-tb__email {
+  font-family: var(--font-mono);
+  font-size: clamp(1rem, 1.9vw, 1.45rem);
+  font-weight: 700;
+  color: var(--signal-text);
+  word-break: break-all;
+}
+
+.master-tb__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.master-tb__meta {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+}
+
+.master-tb__cell {
+  padding: 10px 12px;
+  border-right: 1px solid var(--ink);
+  border-bottom: 1px solid var(--ink);
+}
+
+.master-tb__cell:nth-child(3n) {
+  border-right: 0;
+}
+
+.master-tb__cell:nth-last-child(-n+3) {
+  border-bottom: 0;
+}
+
+.master-tb__cell span {
+  display: block;
+  font-size: 0.64rem;
+  color: var(--ink-2);
+  margin-bottom: 2px;
+}
+
+.copy-toast {
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  color: var(--signal-text);
+  min-height: 1.3em;
+}
+
+@media (max-width: 900px) {
+  .edu-contact-grid {
+    grid-template-columns: 1fr;
+  }
+}

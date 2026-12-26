@@ -1,0 +1,1261 @@
+/**
+ * 唐铭池机械工程作品集 v7 · 权威内容数据
+ * 来源：portfolio_rhine_v6/assets/index-DLNGuVuZ.js 与 portfolio_rhine_v6/index.html
+ * 事实、数字、参数、团队成员、指导老师与诚实声明均逐字保留，不作改写。
+ */
+
+export type ProjectId = 'rehab' | 'wind' | 'innov';
+export type ProjectTabId = 'overview' | 'design' | 'sim' | 'video' | 'role';
+export type CertKey =
+  | 'meicc'
+  | 'wind'
+  | 'energy'
+  | 'neccs'
+  | 'scholarship'
+  | 'cet6'
+  | 'intern';
+export type FeaConfigId =
+  | 'B0'
+  | 'F19'
+  | 'F20'
+  | 'B1'
+  | 'B2'
+  | 'F01'
+  | 'F02'
+  | 'F03'
+  | 'F12'
+  | 'F13'
+  | 'F14'
+  | 'F21';
+export type GearPartKey =
+  | 'base'
+  | 'housing'
+  | 'bearing'
+  | 'shaft'
+  | 'gear'
+  | 'pinion'
+  | 'cover'
+  | 'bolts';
+
+export interface MediaImage {
+  src: string;
+  cap: string;
+  alt: string;
+  width: number;
+  height: number;
+}
+
+export interface SpecItem {
+  value: string;
+  label: string;
+}
+
+export interface FactItem {
+  label: string;
+  value: string;
+}
+
+export interface VideoItem {
+  title: string;
+  cap: string;
+  src: string;
+  poster: string;
+  posterWidth: number;
+  posterHeight: number;
+}
+
+export interface ComparePair {
+  label: string;
+  beforeSrc: string;
+  afterSrc: string;
+  aspectRatio: number;
+  legendBeforeSrc?: string;
+  legendAfterSrc?: string;
+  legendRow?: boolean;
+  cap: string;
+  width: number;
+  height: number;
+}
+
+export interface CompareBlock {
+  beforeLabel: string;
+  afterLabel: string;
+  legendNote: string;
+  pairs: readonly ComparePair[];
+}
+
+export interface DesignChapter {
+  title: string;
+  text: string;
+  images: readonly MediaImage[];
+  subBlocks?: readonly { heading: string; images: readonly MediaImage[] }[];
+}
+
+export interface FeaStage {
+  index: 0 | 1 | 2;
+  label: string;
+}
+
+export interface FeaSwitcher {
+  configs: readonly FeaConfigId[];
+  highlightCount: number;
+  configHint: string;
+  stages: readonly FeaStage[];
+  fieldsSuffix: string;
+  note: string;
+  images: Record<FeaConfigId, readonly [MediaImage, MediaImage, MediaImage]>;
+}
+
+export interface SimChapter {
+  title: string;
+  text: string;
+  images?: readonly MediaImage[];
+  compare?: CompareBlock;
+  specs?: readonly SpecItem[];
+}
+
+export interface Project {
+  id: ProjectId;
+  no: string;
+  name: string;
+  sub: string;
+  meta?: string;
+  badge: string;
+  hero: MediaImage | null;
+  heroWide?: boolean;
+  heroMore?: readonly MediaImage[];
+  overviewImages?: readonly MediaImage[];
+  role: string;
+  roleLine: string;
+  tabs: readonly ProjectTabId[];
+  lead: string;
+  status?: string;
+  bullets?: readonly string[];
+  specs?: readonly SpecItem[];
+  tools: readonly string[];
+  videos?: readonly VideoItem[];
+  duties: readonly string[];
+  facts: readonly FactItem[];
+  certKey?: CertKey;
+  designChapters?: readonly DesignChapter[];
+  simChapters?: readonly SimChapter[];
+  simFea?: { intro: string; switcher: FeaSwitcher };
+}
+
+export interface CertItem {
+  key: CertKey;
+  title: string;
+  desc?: string;
+  img: string;
+  thumb: string;
+  width: number;
+  height: number;
+  thumbWidth: number;
+  thumbHeight: number;
+}
+
+export interface AwardItem {
+  id: string;
+  level: string;
+  short: string;
+  name: string;
+  result: string;
+  date?: string;
+  organizer?: string;
+  sub?: string;
+  facts?: readonly FactItem[];
+  certKey?: CertKey;
+  projectId?: ProjectId;
+}
+
+export interface CourseScore {
+  name: string;
+  score: number;
+}
+
+export interface GradesData {
+  rank: { value: string; detail: string };
+  coreCourses: readonly CourseScore[];
+  otherCoursesNote: string;
+  scholarship: {
+    title: string;
+    kicker: string;
+    detail: string;
+    date: string;
+    certKey: CertKey;
+  };
+  cet6: {
+    score: number;
+    kicker: string;
+    title: string;
+    breakdown: readonly SpecItem[];
+    privacyNote: string;
+    certKey: CertKey;
+  };
+}
+
+export interface InternshipMetric {
+  value: string;
+  numericTarget: number;
+  prefix?: string;
+  suffix: string;
+  label: string;
+}
+
+export interface InternshipData {
+  company: string;
+  short: string;
+  period: string;
+  role: string;
+  bullets: readonly string[];
+  metrics: readonly InternshipMetric[];
+  certKey: CertKey;
+}
+
+export interface SkillGroup {
+  category: string;
+  items: readonly string[];
+}
+
+export interface EducationData {
+  school: string;
+  meta: string;
+  period: string;
+  courses: readonly string[];
+}
+
+export interface GearPartItem {
+  key: GearPartKey;
+  name: string;
+  index: number;
+}
+
+export interface Viewer3DData {
+  eyebrow: string;
+  title: string;
+  note: string;
+  disclaimer: string;
+  modelPath: string;
+  parts: readonly GearPartItem[];
+  actions: {
+    explode: string;
+    assemble: string;
+    hideCover: string;
+    showCover: string;
+  };
+}
+
+export interface HeroMetric {
+  value: string;
+  label: string;
+  detail: string;
+}
+
+export interface SiteMeta {
+  title: string;
+  description: string;
+  nameZh: string;
+  nameEn: string;
+  identity: string;
+  subtitle: string;
+  archiveYear: string;
+  email: string;
+  contactSubtitle: string;
+  heroMetrics: readonly HeroMetric[];
+}
+
+/* ============================================================================
+ * SITE METADATA
+ * ========================================================================== */
+
+export const SITE: SiteMeta = {
+  title: '唐铭池 · 作品档案',
+  description:
+    '唐铭池，合肥工业大学机械工程 2028 届。项目、获奖、成绩、实习与联系方式的作品档案。',
+  nameZh: '唐铭池',
+  nameEn: 'TANG MINGCHI',
+  identity: '合肥工业大学 · 机械工程 · 2028 届',
+  subtitle: 'MECHANICAL PORTFOLIO',
+  archiveYear: '2028',
+  email: '2024217975@mail.hfut.edu.cn',
+  contactSubtitle: '欢迎实习与工作机会的交流。',
+  heroMetrics: [
+    {
+      value: '2 项',
+      label: '国家一等奖',
+      detail: '2026 年中国大学生机械工程创新创意大赛（数字化设计赛 / 过程装备赛）',
+    },
+    {
+      value: '前 8%',
+      label: '专业排名',
+      detail: '通识必修课均分，专业排名前 8%',
+    },
+    {
+      value: '583',
+      label: 'CET-6',
+      detail: '全国大学英语六级考试（2025 年 6 月）',
+    },
+  ],
+};
+
+export const TAB_LABELS: Record<ProjectTabId, string> = {
+  overview: '概述',
+  design: '设计',
+  sim: '仿真',
+  video: '视频',
+  role: '我的角色',
+};
+
+/* ============================================================================
+ * CERTIFICATES (7)
+ * ========================================================================== */
+
+export const CERTS: readonly CertItem[] = [
+  {
+    key: 'meicc',
+    title: '2026 年中国大学生机械工程创新创意大赛 · 一等奖',
+    desc: '机械产品数字化设计赛 · 本科组 · 作品《智态步导——面向下肢步态引导的康复机器人》 · 中国机械工程学会 · 2026 年 8 月',
+    img: './assets/img/cert/meicc-2026-first.jpg',
+    thumb: './assets/img/cert/meicc-2026-first-thumb.jpg',
+    width: 1800,
+    height: 1273,
+    thumbWidth: 600,
+    thumbHeight: 424,
+  },
+  {
+    key: 'wind',
+    title: '2026 年中国大学生机械工程创新创意大赛 · 一等奖',
+    desc: '过程装备实践与创新赛 · 本科生组 · 作品《御风护翼—风电叶片强抗扰运维机器人》 · 中国机械工程学会 · 2026 年 8 月 20 日',
+    img: './assets/img/cert/wind-2026-first.webp',
+    thumb: './assets/img/cert/wind-2026-first-t.webp',
+    width: 2400,
+    height: 1698,
+    thumbWidth: 640,
+    thumbHeight: 453,
+  },
+  {
+    key: 'energy',
+    title: '第三届安徽省大学生节能减排社会实践与科技竞赛 · 二等奖',
+    img: './assets/img/cert/energy-saving.webp',
+    thumb: './assets/img/cert/energy-saving-t.webp',
+    width: 1200,
+    height: 1796,
+    thumbWidth: 420,
+    thumbHeight: 628,
+  },
+  {
+    key: 'neccs',
+    title: '2025 年全国大学生英语竞赛（NECCS）· C 类三等奖',
+    img: './assets/img/cert/neccs.webp',
+    thumb: './assets/img/cert/neccs-t.webp',
+    width: 1200,
+    height: 1683,
+    thumbWidth: 420,
+    thumbHeight: 589,
+  },
+  {
+    key: 'scholarship',
+    title: '合肥工业大学 · 2024–2025 学年三等奖学金',
+    img: './assets/img/cert/scholarship.webp',
+    thumb: './assets/img/cert/scholarship-t.webp',
+    width: 1200,
+    height: 1698,
+    thumbWidth: 420,
+    thumbHeight: 594,
+  },
+  {
+    key: 'cet6',
+    title:
+      '全国大学英语六级考试成绩报告单（已隐去证件号、编号、校验码与二维码）',
+    img: './assets/img/cert/cet6.webp',
+    thumb: './assets/img/cert/cet6-t.webp',
+    width: 1200,
+    height: 1763,
+    thumbWidth: 420,
+    thumbHeight: 617,
+  },
+  {
+    key: 'intern',
+    title: '实习证明 · 江苏威拉里新材料股份有限公司',
+    img: './assets/img/cert/intern.webp',
+    thumb: './assets/img/cert/intern-t.webp',
+    width: 1200,
+    height: 1776,
+    thumbWidth: 420,
+    thumbHeight: 621,
+  },
+];
+
+export const CERTS_BY_KEY: Record<CertKey, CertItem> = {
+  meicc: CERTS[0],
+  wind: CERTS[1],
+  energy: CERTS[2],
+  neccs: CERTS[3],
+  scholarship: CERTS[4],
+  cet6: CERTS[5],
+  intern: CERTS[6],
+};
+
+/* ============================================================================
+ * FEA SWITCHER (省级大创 12 构型 × 3 压缩阶段)
+ * ========================================================================== */
+
+const FEA_CONFIGS: readonly FeaConfigId[] = [
+  'B0',
+  'F19',
+  'F20',
+  'B1',
+  'B2',
+  'F01',
+  'F02',
+  'F03',
+  'F12',
+  'F13',
+  'F14',
+  'F21',
+];
+
+const FEA_STAGES: readonly FeaStage[] = [
+  { index: 0, label: '2% · 初始加载' },
+  { index: 1, label: '21% · 早期塑性累积' },
+  { index: 2, label: '50% · 后期压实' },
+];
+
+const FEA_STAGE_HEIGHTS: readonly [number, number, number] = [413, 406, 335];
+const FEA_FIELDS_SUFFIX = 'S22 / Mises / PEEQ';
+
+function buildFeaImages(): Record<
+  FeaConfigId,
+  readonly [MediaImage, MediaImage, MediaImage]
+> {
+  const result = {} as Record<
+    FeaConfigId,
+    readonly [MediaImage, MediaImage, MediaImage]
+  >;
+  for (const cfg of FEA_CONFIGS) {
+    result[cfg] = [0, 1, 2].map((stageIdx) => {
+      const stage = FEA_STAGES[stageIdx];
+      return {
+        src: `./assets/img/innov/f-${cfg}-${stageIdx}.webp`,
+        cap: `${cfg} · ${stage.label}：${FEA_FIELDS_SUFFIX}`,
+        alt: `${cfg} ${stage.label} 云图`,
+        width: 1500,
+        height: FEA_STAGE_HEIGHTS[stageIdx],
+      };
+    }) as unknown as readonly [MediaImage, MediaImage, MediaImage];
+  }
+  return result;
+}
+
+const INNOV_FEA_SWITCHER: FeaSwitcher = {
+  configs: FEA_CONFIGS,
+  highlightCount: 3,
+  configHint: '（B0 / F19 / F20 与上方对比图相关）',
+  stages: FEA_STAGES,
+  fieldsSuffix: FEA_FIELDS_SUFFIX,
+  note: '色标为自适应范围：每张分图的颜色范围各不相同，不能跨图比较颜色深浅，请以各自色标数值为准。',
+  images: buildFeaImages(),
+};
+
+/* ============================================================================
+ * PROJECTS (3)
+ * ========================================================================== */
+
+export const PROJECTS: readonly Project[] = [
+  {
+    id: 'rehab',
+    no: '01',
+    name: '智态步导',
+    sub: '面向下肢步态引导的康复机器人',
+    meta: '2026 年中国大学生机械工程创新创意大赛 · 机械产品数字化设计赛 · 本科组 · 3 人团队',
+    badge: '国家一等奖',
+    hero: {
+      src: './assets/img/rehab/robot.webp',
+      cap: '机器人渲染图',
+      alt: '智态步导机器人渲染图',
+      width: 1086,
+      height: 1448,
+    },
+    role: '队长',
+    roleLine: '负责整合创新设计、机器人框架设计、建模、装配与拓扑优化。',
+    tabs: ['overview', 'design', 'sim', 'video', 'role'],
+    lead: '面向脑卒中、脊髓损伤患者出院后“难持续、怕跌倒、接触不舒适、反馈不足”的康复训练痛点，设计一款用于下肢步态引导、姿态保护和轻载生活服务的康养辅助机器人，形成“姿态适配—柔性牵引—稳定支撑—服务辅助—安全保护”的人机协同闭环。',
+    status:
+      '项目状态（据参赛报告）：已完成整机三维建模、关键机构设计、核心驱动部件初步选型及部分运动学与结构理论分析。',
+    specs: [
+      { value: '11.78 mm', label: '微小收线量经 45 mm 等效力臂放大为关节转动' },
+      { value: '7.85 mm/s', label: '平均收线速度，避免牵引冲击' },
+      { value: '±1 mm', label: 'Z 向（侧向）偏移，运动轨迹稳定' },
+      { value: '≈60%', label: '膝关节底板拓扑优化后减重' },
+    ],
+    tools: ['SolidWorks', 'Abaqus', '拓扑优化', '运动学仿真', '结构设计', '线驱动'],
+    videos: [
+      {
+        title: '项目介绍视频',
+        cap: '智态步导 项目介绍视频（约 2 分 43 秒，含背景、结构设计与仿真分析）',
+        src: './assets/video/rehab-intro.mp4',
+        poster: './assets/video/rehab-intro.jpg',
+        posterWidth: 1280,
+        posterHeight: 720,
+      },
+      {
+        title: '线驱动网格运动演示',
+        cap: '线驱动网格运动演示',
+        src: './assets/video/rehab-clip1.mp4',
+        poster: './assets/video/rehab-clip1.jpg',
+        posterWidth: 1280,
+        posterHeight: 720,
+      },
+      {
+        title: '防干涉与支撑功能展示',
+        cap: '防干涉与支撑功能展示',
+        src: './assets/video/rehab-clip2.mp4',
+        poster: './assets/video/rehab-clip2.jpg',
+        posterWidth: 1280,
+        posterHeight: 720,
+      },
+      {
+        title: '缓冲减震装置工作演示',
+        cap: '缓冲减震装置工作演示',
+        src: './assets/video/rehab-clip3.mp4',
+        poster: './assets/video/rehab-clip3.jpg',
+        posterWidth: 1280,
+        posterHeight: 720,
+      },
+      {
+        title: '绳索拉力反馈机构运动演示',
+        cap: '绳索拉力反馈机构运动演示',
+        src: './assets/video/rehab-clip4.mp4',
+        poster: './assets/video/rehab-clip4.jpg',
+        posterWidth: 1280,
+        posterHeight: 1482,
+      },
+      {
+        title: '人机协同重心轨迹仿真',
+        cap: '人机协同重心轨迹仿真',
+        src: './assets/video/rehab-clip5.mp4',
+        poster: './assets/video/rehab-clip5.jpg',
+        posterWidth: 1280,
+        posterHeight: 728,
+      },
+    ],
+    duties: ['整合创新设计', '机器人框架设计', '建模', '装配', '拓扑优化'],
+    facts: [
+      {
+        label: '竞赛',
+        value:
+          '2026 年中国大学生机械工程创新创意大赛 · 机械产品数字化设计赛道 · 本科组',
+      },
+      { label: '主办', value: '中国机械工程学会 · 2026 年 8 月' },
+      { label: '团队', value: '3 人团队，担任队长' },
+      { label: '成绩', value: '国家一等奖' },
+    ],
+    certKey: 'meicc',
+    designChapters: [
+      {
+        title: '整机爆炸视图',
+        text: '主体结构作为各功能模块的承载与安装基础，爆炸视图清晰展示了整机的功能分区布局。躯干一侧布置前转式支撑臂与 Fin-Ray 柔性界面，用于患者姿态保护；患侧下肢由大腿、小腿前后共四组仿生肌肉网格完成柔性牵引；可调节连接杆用于匹配不同患者的腿长，保证关节活动位置的对齐；各关节附近设置液压节流缓冲减震装置，用于吸收步态换向与足端接触冲击；另一侧机械臂承担轻载取物、递物等康养服务任务。由此，整机形成了“下肢牵引、上肢保护、尺寸适配、冲击缓冲、生活服务”五位一体的完整结构体系。',
+        images: [
+          {
+            src: './assets/img/rehab/exploded.webp',
+            cap: '机器人爆炸视图',
+            alt: '机器人爆炸视图',
+            width: 1400,
+            height: 778,
+          },
+        ],
+      },
+      {
+        title: '线驱动仿生肌肉网格',
+        text: '电机、减速器和卷线轮集中布置于躯干内部，经高强纤维绳索驱动网格定向柔性收缩，辅助下肢屈伸与低幅度步态训练；将驱动质量集中于机体，降低下肢末端转动惯量。',
+        images: [
+          {
+            src: './assets/img/rehab/mesh-path.webp',
+            cap: '线驱动仿生肌肉网格结构与传动路径示意图',
+            alt: '线驱动仿生肌肉网格结构与传动路径示意图',
+            width: 1280,
+            height: 960,
+          },
+          {
+            src: './assets/img/rehab/mesh.webp',
+            cap: '仿生肌肉网格参数提取与修正（与真实肌肉群形态对照）',
+            alt: '仿生肌肉网格参数提取与修正（与真实肌肉群形态对照）',
+            width: 1280,
+            height: 1180,
+          },
+        ],
+      },
+      {
+        title: '前转式柔性支撑 · Fin-Ray 界面',
+        text: '支撑臂在“避让位置—保护位置”间切换，减少患者进出与护理干涉；仿生鱼鳍（Fin-Ray）结构受力后逐步贴合人体，将集中载荷分散为面状载荷。',
+        images: [
+          {
+            src: './assets/img/rehab/support-arm.webp',
+            cap: '支撑臂前转结构设计',
+            alt: '支撑臂前转结构设计',
+            width: 1400,
+            height: 705,
+          },
+          {
+            src: './assets/img/rehab/finray.webp',
+            cap: '仿生鱼鳍（Fin-Ray）柔性支撑结构及其仿生来源',
+            alt: '仿生鱼鳍（Fin-Ray）柔性支撑结构及其仿生来源',
+            width: 958,
+            height: 643,
+          },
+        ],
+        subBlocks: [
+          {
+            heading: '有无回转装置对比',
+            images: [
+              {
+                src: './assets/img/rehab/cmp-i-a.webp',
+                cap: '无回转装置：患者与机器人产生干涉',
+                alt: '无回转装置：患者与机器人产生干涉',
+                width: 1400,
+                height: 690,
+              },
+              {
+                src: './assets/img/rehab/cmp-i-b.webp',
+                cap: '回转装置介入：不再干涉',
+                alt: '回转装置介入：不再干涉',
+                width: 1400,
+                height: 690,
+              },
+            ],
+          },
+        ],
+      },
+      {
+        title: '绳索拉力反馈',
+        text: '基于电机壳体反作用力矩感知，经卷线轮半径换算、摩擦补偿与绳路效率修正间接估算绳索张力，形成限力、减速、释放、停止的分级保护策略。',
+        images: [
+          {
+            src: './assets/img/rehab/tension.webp',
+            cap: '绳索拉力反馈系统渲染图（电机壳体、弹簧、钢丝绳）',
+            alt: '绳索拉力反馈系统渲染图（电机壳体、弹簧、钢丝绳）',
+            width: 1293,
+            height: 855,
+          },
+        ],
+      },
+      {
+        title: '适配、缓冲与服务模块',
+        text: '可调节腿部连接杆适配不同腿长；液压节流缓冲减震装置吸收步态换向与足端接触冲击；康养服务机械臂完成取物、递物等低速轻载辅助任务。',
+        images: [
+          {
+            src: './assets/img/rehab/leg-rod.webp',
+            cap: '可调节腿部连接杆',
+            alt: '可调节腿部连接杆',
+            width: 1400,
+            height: 709,
+          },
+          {
+            src: './assets/img/rehab/damper.webp',
+            cap: '缓冲减震装置结构设计',
+            alt: '缓冲减震装置结构设计',
+            width: 1400,
+            height: 788,
+          },
+          {
+            src: './assets/img/rehab/damper-principle.webp',
+            cap: '油气阻尼减震器工作原理示意图',
+            alt: '油气阻尼减震器工作原理示意图',
+            width: 1400,
+            height: 788,
+          },
+          {
+            src: './assets/img/rehab/service-arm.webp',
+            cap: '机器手臂服务执行模块设计',
+            alt: '机器手臂服务执行模块设计',
+            width: 1400,
+            height: 765,
+          },
+        ],
+      },
+    ],
+    simChapters: [
+      {
+        title: '运动学',
+        text: '建立单侧腿部空间运动学模型，分析髋关节屈曲角、收线量与参考点轨迹；中后期训练面向髋部 15°、膝部 30° 的低幅度步态引导。',
+        images: [
+          {
+            src: './assets/img/rehab/kin-ellipse.webp',
+            cap: '腿部参考点 O 的 Z 向小幅往复运动：X–Z 平面投影与位移时程',
+            alt: '腿部参考点 O 的 Z 向小幅往复运动：X–Z 平面投影与位移时程',
+            width: 1400,
+            height: 724,
+          },
+        ],
+      },
+      {
+        title: '稳定性',
+        text: '采用“重心投影—支撑多边形—稳定裕度”方法，分析人机协同训练时的重心轨迹，并划分“安全—预警—保护”三级。',
+        images: [
+          {
+            src: './assets/img/rehab/cog.webp',
+            cap: '人机协同作业时的重心投影稳定性分析',
+            alt: '人机协同作业时的重心投影稳定性分析',
+            width: 1400,
+            height: 1107,
+          },
+        ],
+      },
+      {
+        title: '结构优化 · 拓扑优化',
+        text: '对膝关节底板进行拓扑优化，减重约 60%，最大位移变化不足 0.1%，最大等效应力基本保持不变。',
+        compare: {
+          beforeLabel: '优化前',
+          afterLabel: '优化后',
+          legendNote: '两图色标范围不同，请以图例数值为准',
+          pairs: [
+            {
+              label: '应力云图',
+              beforeSrc: './assets/img/rehab/cmp-s-a.webp',
+              afterSrc: './assets/img/rehab/cmp-s-b.webp',
+              aspectRatio: 700 / 572,
+              legendBeforeSrc: './assets/img/rehab/leg-s-a.webp',
+              legendAfterSrc: './assets/img/rehab/leg-s-b.webp',
+              cap: '膝关节底板 · 应力云图 · 优化前 / 优化后',
+              width: 700,
+              height: 572,
+            },
+            {
+              label: '位移云图',
+              beforeSrc: './assets/img/rehab/cmp-d-a.webp',
+              afterSrc: './assets/img/rehab/cmp-d-b.webp',
+              aspectRatio: 700 / 572,
+              legendBeforeSrc: './assets/img/rehab/leg-d-a.webp',
+              legendAfterSrc: './assets/img/rehab/leg-d-b.webp',
+              cap: '膝关节底板 · 位移云图 · 优化前 / 优化后',
+              width: 700,
+              height: 572,
+            },
+          ],
+        },
+      },
+      {
+        title: '驱动选型',
+        text: 'Maxon EC-i 52 无刷直流电机（24 V、180 W）配 GP 52 C 行星减速器（43:1）。',
+        specs: [
+          { value: '电机', label: 'Maxon EC-i 52 无刷直流电机（24 V、180 W）' },
+          { value: '减速器', label: 'GP 52 C 行星减速器（43:1）' },
+        ],
+      },
+    ],
+  },
+
+  {
+    id: 'wind',
+    no: '02',
+    name: '御风护翼',
+    sub: '风电叶片强抗扰运维机器人',
+    meta: '第十七届全国大学生过程装备实践与创新大赛 · 国家一等奖 · 研究报告 · 4 人团队 · 已完成样机制作与部分功能测试',
+    badge: '国家一等奖',
+    hero: {
+      src: './assets/img/wind-hero.jpg',
+      cap: '样机运动实验（取自项目演示视频）',
+      alt: '御风护翼样机运动实验画面（取自项目演示视频）',
+      width: 1280,
+      height: 560,
+    },
+    heroWide: true,
+    heroMore: [
+      {
+        src: './assets/img/wind/ppt-9.webp',
+        cap: '答辩材料 · 机器人整体结构与核心系统设计：核心部件标注图',
+        alt: '答辩材料 · 机器人整体结构与核心系统设计：核心部件标注图',
+        width: 1600,
+        height: 900,
+      },
+      {
+        src: './assets/img/wind/ppt-8.webp',
+        cap: '答辩材料 · 主体结构设计、负压吸附系统与能量回收装置',
+        alt: '答辩材料 · 主体结构设计、负压吸附系统与能量回收装置',
+        width: 1600,
+        height: 900,
+      },
+    ],
+    role: '参赛队员（排位第二）',
+    roleLine: '主要负责装配与改善设计。',
+    tabs: ['overview', 'design', 'sim', 'video', 'role'],
+    lead: '针对风电叶片高空人工运维风险高、强风扰动下贴附不稳、复杂曲面移动困难等问题，设计轻量化三角机身运维机器人，集成负压吸附、绳牵引安全冗余、分段导流翼片抗扰、麦克纳姆全向履带移动、机械臂作业与视觉感知，形成“稳定贴附—全向移动—智能识别—机械作业—效果复核”的闭环。',
+    status:
+      '项目状态：已完成整机样机装配，并开展全向移动、机械臂模块、负压吸附及模拟风场抗风扰等功能验证。',
+    specs: [
+      { value: '3 组', label: '麦克纳姆全向履带，三角形机身边缘布置' },
+      { value: '3 台', label: '高压离心风机，分布式负压吸附' },
+      { value: '≈10 m/s', label: '风机模拟侧向风扰实验出口风速' },
+      { value: '57%', label: '支撑板拓扑优化材料用量减少（仿真）' },
+    ],
+    tools: ['SolidWorks', '运动学仿真', '拓扑优化', '样机装配调试', '负压吸附'],
+    videos: [
+      {
+        title: '项目演示视频',
+        cap: '御风护翼 项目演示视频（约 4 分 11 秒，含样机运动、吸附与抗风扰实测曲线）',
+        src: './assets/video/wind-demo.mp4',
+        poster: './assets/video/wind-demo.jpg',
+        posterWidth: 1280,
+        posterHeight: 720,
+      },
+    ],
+    duties: ['装配', '改善设计'],
+    facts: [
+      { label: '竞赛', value: '第十七届全国大学生过程装备实践与创新大赛' },
+      { label: '奖项', value: '国家一等奖' },
+      { label: '形式', value: '研究报告 · 参赛作品' },
+      { label: '团队', value: '4 人团队，排位第二' },
+      { label: '状态', value: '已完成样机制作与部分功能测试' },
+    ],
+    certKey: 'wind',
+    designChapters: [
+      {
+        title: '整体与爆炸视图',
+        text: '形成“稳定贴附—全向移动—智能识别—机械作业—效果复核”的闭环。',
+        images: [
+          {
+            src: './assets/img/wind/poster.webp',
+            cap: '基于多模态感知的风电叶片智能运维闭环体系',
+            alt: '基于多模态感知的风电叶片智能运维闭环体系',
+            width: 1189,
+            height: 776,
+          },
+          {
+            src: './assets/img/wind/exploded.webp',
+            cap: '机器人整体爆炸视图',
+            alt: '机器人整体爆炸视图',
+            width: 687,
+            height: 387,
+          },
+          {
+            src: './assets/img/wind/ppt-9.webp',
+            cap: '答辩材料 · 机器人整体结构与核心系统设计：核心部件标注图',
+            alt: '答辩材料 · 机器人整体结构与核心系统设计：核心部件标注图',
+            width: 1600,
+            height: 900,
+          },
+          {
+            src: './assets/img/wind/ppt-8.webp',
+            cap: '答辩材料 · 主体结构设计、负压吸附系统与能量回收装置',
+            alt: '答辩材料 · 主体结构设计、负压吸附系统与能量回收装置',
+            width: 1600,
+            height: 900,
+          },
+        ],
+      },
+      {
+        title: '协同强抗扰贴附',
+        text: '负压吸附、绳牵引机械锚固与顶部弧形分段导流翼片协同，削弱强侧风导致的滑移与倾覆风险。',
+        images: [
+          {
+            src: './assets/img/wind/suction.webp',
+            cap: '负压吸附模块样机（三台高压离心风机）',
+            alt: '负压吸附模块样机（三台高压离心风机）',
+            width: 437,
+            height: 291,
+          },
+          {
+            src: './assets/img/wind/windtest.webp',
+            cap: '模拟风场抗风扰实验',
+            alt: '模拟风场抗风扰实验',
+            width: 1057,
+            height: 484,
+          },
+          {
+            src: './assets/img/wind/ppt-10.webp',
+            cap: '答辩材料 · 双重稳定系统的调控：负压吸附系统与绳牵引锚固系统',
+            alt: '答辩材料 · 双重稳定系统的调控：负压吸附系统与绳牵引锚固系统',
+            width: 1600,
+            height: 900,
+          },
+          {
+            src: './assets/img/wind/ppt-11.webp',
+            cap: '答辩材料 · 双重稳定系统的调控：吸附保障功能与极端天气下的保护机制',
+            alt: '答辩材料 · 双重稳定系统的调控：吸附保障功能与极端天气下的保护机制',
+            width: 1600,
+            height: 900,
+          },
+        ],
+      },
+      {
+        title: '全向履带移动',
+        text: '三组麦克纳姆履带通过速度矢量合成实现前进、横移、斜向与原地旋转，并集成自动张紧机构。',
+        images: [
+          {
+            src: './assets/img/wind/running.webp',
+            cap: '样机运动实验',
+            alt: '样机运动实验',
+            width: 674,
+            height: 380,
+          },
+          {
+            src: './assets/img/wind/ppt-12.webp',
+            cap: '答辩材料 · 全向自适应移动系统研究：系统构成、自适应调节与实测性能数据',
+            alt: '答辩材料 · 全向自适应移动系统研究：系统构成、自适应调节与实测性能数据',
+            width: 1600,
+            height: 900,
+          },
+        ],
+      },
+      {
+        title: '样机与实验',
+        text: '已完成整机样机装配，并开展全向移动、机械臂模块、负压吸附及模拟风场抗风扰等功能验证。报告所述发明专利已进入实质审查阶段。',
+        images: [
+          {
+            src: './assets/img/wind/prototype.webp',
+            cap: '整机样机',
+            alt: '整机样机',
+            width: 436,
+            height: 291,
+          },
+          {
+            src: './assets/img/wind/ppt-15.webp',
+            cap: '答辩材料 · 一体化运维作业系统的开发：作业系统效能、清洁执行机构与机械臂机构',
+            alt: '答辩材料 · 一体化运维作业系统的开发：作业系统效能、清洁执行机构与机械臂机构',
+            width: 1600,
+            height: 900,
+          },
+        ],
+      },
+    ],
+    simChapters: [
+      {
+        title: '运动学仿真',
+        text: '对三条履带驱动轮施加角速度，验证质心位移与理论计算吻合：例如 0–1 s 左移 170 mm，1–3 s 下降 350 mm。',
+        images: [
+          {
+            src: './assets/img/wind/sim.webp',
+            cap: '全向移动运动学仿真：质心位移曲线',
+            alt: '全向移动运动学仿真：质心位移曲线',
+            width: 466,
+            height: 376,
+          },
+        ],
+      },
+      {
+        title: '支撑板拓扑优化',
+        text: '支撑板拓扑优化后材料用量减少 57%（仿真）。',
+        compare: {
+          beforeLabel: '优化前',
+          afterLabel: '优化后',
+          legendNote: '两图色标范围不同，请以图例数值为准',
+          pairs: [
+            {
+              label: '拓扑优化',
+              beforeSrc: './assets/img/wind/cmp-w-a.webp',
+              afterSrc: './assets/img/wind/cmp-w-b.webp',
+              aspectRatio: 720 / 678,
+              legendBeforeSrc: './assets/img/wind/leg-w-a.webp',
+              legendAfterSrc: './assets/img/wind/leg-w-b.webp',
+              legendRow: true,
+              cap: '支撑板拓扑优化 · 仿真云图 · 优化前 / 优化后',
+              width: 720,
+              height: 678,
+            },
+          ],
+        },
+      },
+    ],
+  },
+
+  {
+    id: 'innov',
+    no: '03',
+    name: '省级大学生创新训练项目',
+    sub: 'Diamond 骨架—Gyroid 基体复合 TPMS 点阵结构压缩吸能研究',
+    badge: '省级',
+    hero: null,
+    overviewImages: [
+      {
+        src: './assets/img/innov/ranking.webp',
+        cap: '11 个模型（不含 F21）RD 归一化承载、EA50 排名与承载—稳定性 Pareto 对比（阶段性确定性仿真）',
+        alt: '11 个模型（不含 F21）RD 归一化承载、EA50 排名与承载—稳定性 Pareto 对比（阶段性确定性仿真）',
+        width: 3802,
+        height: 2925,
+      },
+      {
+        src: './assets/img/innov/concept.webp',
+        cap: 'F13 / F19 / F20 Diamond 控制区域构型示意（非应力云图）',
+        alt: 'F13 / F19 / F20 Diamond 控制区域构型示意（非应力云图）',
+        width: 4579,
+        height: 1863,
+      },
+      {
+        src: './assets/img/innov/retention.webp',
+        cap: 'F19 以局部 D 场控制保留了纯 Diamond 的大部分承载与吸能表现（阶段性仿真结果）',
+        alt: 'F19 以局部 D 场控制保留了纯 Diamond 的大部分承载与吸能表现（阶段性仿真结果）',
+        width: 4478,
+        height: 1747,
+      },
+      {
+        src: './assets/img/innov/contrast.webp',
+        cap: '成对构型对比：含外围环 R 的设计承载与吸能均高于含斜向 X 的设计',
+        alt: '成对构型对比：含外围环 R 的设计承载与吸能均高于含斜向 X 的设计',
+        width: 5378,
+        height: 2004,
+      },
+    ],
+    role: '项目负责人',
+    roleLine: '负责仿真部分。',
+    tabs: ['overview', 'sim', 'role'],
+    lead: '负责项目中的仿真分析工作，通过仿真对比多种构型的承载与吸能表现，并整理对比图表。',
+    bullets: [
+      '负责项目中的仿真分析工作',
+      '通过仿真对比多种构型的承载与吸能表现',
+      '整理排名与成对构型对比图表',
+    ],
+    tools: ['Abaqus', 'Ansys', '仿真分析', '结构吸能'],
+    duties: ['仿真分析'],
+    facts: [
+      { label: '项目', value: '省级大学生创新训练项目' },
+      { label: '担任', value: '项目负责人' },
+    ],
+    simFea: {
+      intro:
+        '单轴压缩过程中的场量演化：选择构型与压缩阶段切换查看，每个阶段并列给出 S22 轴向应力、Mises 等效应力与 PEEQ 等效塑性应变云图。阶段性仿真结果。',
+      switcher: INNOV_FEA_SWITCHER,
+    },
+  },
+];
+
+export const PROJECTS_BY_ID: Record<ProjectId, Project> = {
+  rehab: PROJECTS[0],
+  wind: PROJECTS[1],
+  innov: PROJECTS[2],
+};
+
+/* ============================================================================
+ * AWARDS (竞赛获奖明细表)
+ * ========================================================================== */
+
+export const AWARDS: readonly AwardItem[] = [
+  {
+    id: 'a-meicc',
+    level: '国家级',
+    short: '智态步导 · 一等奖',
+    name: '2026 年中国大学生机械工程创新创意大赛 · 机械产品数字化设计赛',
+    result: '国家一等奖',
+    date: '2026 年 8 月',
+    organizer: '中国机械工程学会',
+    sub: '机械产品数字化设计赛 · 本科组 · 作品《智态步导——面向下肢步态引导的康复机器人》 · 中国机械工程学会 · 2026 年 8 月',
+    certKey: 'meicc',
+    projectId: 'rehab',
+  },
+  {
+    id: 'a-wind',
+    level: '国家级',
+    short: '御风护翼 · 一等奖',
+    name: '2026 年中国大学生机械工程创新创意大赛 · 过程装备实践与创新赛',
+    result: '国家一等奖',
+    date: '2026 年 8 月 20 日',
+    organizer: '中国机械工程学会',
+    sub: '过程装备实践与创新赛 · 本科生组 · 作品《御风护翼—风电叶片强抗扰运维机器人》 · 中国机械工程学会 · 2026 年 8 月 20 日',
+    certKey: 'wind',
+    projectId: 'wind',
+  },
+  {
+    id: 'a-neccs',
+    level: '国家级',
+    short: 'NECCS · C 类三等奖',
+    name: '2025 年全国大学生英语竞赛（NECCS）',
+    result: 'C 类三等奖',
+    date: '2025 年',
+    sub: '2025 年全国大学生英语竞赛（NECCS）C 类三等奖',
+    certKey: 'neccs',
+  },
+  {
+    id: 'a-ee',
+    level: '省级',
+    short: '节能减排 · 二等奖',
+    name: '第三届安徽省大学生节能减排社会实践与科技竞赛',
+    result: '二等奖',
+    date: '2026 年 7 月',
+    organizer: '安徽省教育厅',
+    sub: '第三届安徽省大学生节能减排社会实践与科技竞赛 二等奖（2026 年 7 月，安徽省教育厅）',
+    facts: [
+      {
+        label: '作品',
+        value: '《珠联璧合——铸铁余热高效回收与多联产利用系统设计》',
+      },
+      { label: '参赛学生', value: '黎翠芳、唐铭池、刘诗祺' },
+      { label: '指导老师', value: '李小军' },
+      { label: '学校', value: '合肥工业大学（宣城校区）' },
+    ],
+    certKey: 'energy',
+  },
+  {
+    id: 'a-craw',
+    level: '校级',
+    short: '工程制图竞赛',
+    name: '合肥工业大学第十九届工程制图竞赛',
+    result: '二等奖',
+  },
+];
+
+/* ============================================================================
+ * GRADES & ENGLISH
+ * ========================================================================== */
+
+export const GRADES: GradesData = {
+  rank: {
+    value: '前 8%',
+    detail: '通识必修课均分，专业排名前 8%',
+  },
+  coreCourses: [
+    { name: '高等数学', score: 97 },
+    { name: '理论力学', score: 93 },
+    { name: '电工与电子技术', score: 92 },
+    { name: '线性代数', score: 91 },
+    { name: '工程图学', score: 88 },
+  ],
+  otherCoursesNote:
+    '其他课程：机械原理、互换性与测量技术、技术文件交流与写作、材料力学、C/C++语言程序设计',
+  scholarship: {
+    title: '2024–2025 学年三等奖学金',
+    kicker: '合肥工业大学 · 校级',
+    detail: '荣获 2024–2025 学年三等奖学金（2025 年 12 月）',
+    date: '2025 年 12 月',
+    certKey: 'scholarship',
+  },
+  cet6: {
+    score: 583,
+    kicker: 'CET-6 · 2025 年 6 月',
+    title: '全国大学英语六级考试成绩报告单',
+    breakdown: [
+      { value: '193', label: '听力' },
+      { value: '235', label: '阅读' },
+      { value: '155', label: '写作和翻译' },
+      { value: '2025 年 6 月', label: '考试时间' },
+    ],
+    privacyNote: '证件号、准考证号、报告单编号、校验码与二维码已在图中隐去。',
+    certKey: 'cet6',
+  },
+};
+
+/* ============================================================================
+ * INTERNSHIP (威拉里)
+ * ========================================================================== */
+
+export const INTERNSHIP: InternshipData = {
+  company: '江苏威拉里新材料股份有限公司',
+  short: '实习 · 威拉里',
+  period: '2026.1.26 – 2026.2.12',
+  role: '装备测试调试专员',
+  bullets: [
+    '协助工程师完成生产装备的测试、调试、运行检查及数据记录工作。',
+    '参与设备压力、温度、气体流量及送粉等参数校准，协助闭环处理 3 项运行异常。',
+    '优化送粉速率、雾化器与喷嘴角度尺寸，使设备单次调试周期缩短约 5%。',
+  ],
+  metrics: [
+    {
+      value: '2 台',
+      numericTarget: 2,
+      suffix: ' 台',
+      label: '参与设备',
+    },
+    {
+      value: '10 轮',
+      numericTarget: 10,
+      suffix: ' 轮',
+      label: '工艺调试',
+    },
+    {
+      value: '~70 组',
+      numericTarget: 70,
+      prefix: '~',
+      suffix: ' 组',
+      label: '关键运行参数整理',
+    },
+    {
+      value: '3 项',
+      numericTarget: 3,
+      suffix: ' 项',
+      label: '协助闭环处理异常',
+    },
+    {
+      value: '≈5%',
+      numericTarget: 5,
+      prefix: '≈',
+      suffix: '%',
+      label: '单次调试周期缩短',
+    },
+  ],
+  certKey: 'intern',
+};
+
+/* ============================================================================
+ * SKILLS
+ * ========================================================================== */
+
+export const SKILLS: readonly SkillGroup[] = [
+  {
+    category: '三维建模与装配设计',
+    items: ['SolidWorks', 'Inventor', 'CATIA'],
+  },
+  {
+    category: '仿真与拓扑优化',
+    items: ['Abaqus', 'Ansys'],
+  },
+  {
+    category: '机械设计基础',
+    items: ['机械结构设计', '工程图识读', '装配分析'],
+  },
+  {
+    category: '设备测试调试',
+    items: ['运行检查', '参数校准', '数据记录'],
+  },
+  {
+    category: '办公与语言',
+    items: ['Word', 'Excel', 'PPT', 'CET-6 583'],
+  },
+];
+
+/* ============================================================================
+ * EDUCATION
+ * ========================================================================== */
+
+export const EDUCATION: EducationData = {
+  school: '合肥工业大学',
+  meta: '211 · 双一流 | 机械工程 / 本科 | 2028 届',
+  period: '2024.06 – 2028.09',
+  courses: [
+    '机械原理',
+    '工程图学',
+    '互换性与测量技术',
+    '技术文件交流与写作',
+    '材料力学',
+    '理论力学',
+    '电工与电子技术',
+    'C/C++语言程序设计',
+    '线性代数',
+    '高等数学',
+  ],
+};
+
+/* ============================================================================
+ * 360° VIEWER / EXPLODED MODEL
+ * ========================================================================== */
+
+export const VIEWER_3D: Viewer3DData = {
+  eyebrow: '// 360° VIEWER',
+  title: '齿轮传动关节模块',
+  note: '示意模型：自制的参数化机械装配，仅用于演示交互，不是项目实物。拖动旋转，滚轮缩放。',
+  disclaimer: '示意模型：自制的参数化机械装配，仅用于演示交互，不是项目实物。',
+  modelPath: './models/gear-module.glb',
+  parts: [
+    { key: 'base', name: '底板', index: 1 },
+    { key: 'housing', name: '壳体', index: 2 },
+    { key: 'bearing', name: '轴承', index: 3 },
+    { key: 'shaft', name: '输出轴', index: 4 },
+    { key: 'gear', name: '大齿轮', index: 5 },
+    { key: 'pinion', name: '小齿轮及轴', index: 6 },
+    { key: 'cover', name: '透明盖板', index: 7 },
+    { key: 'bolts', name: '紧固件', index: 8 },
+  ],
+  actions: {
+    explode: '拆解',
+    assemble: '重组',
+    hideCover: '隐藏盖板',
+    showCover: '显示盖板',
+  },
+};

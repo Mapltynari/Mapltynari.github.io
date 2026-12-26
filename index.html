@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>唐铭池 · 机械工程作品图纸 DWG-2028</title>
+  <meta name="description" content="唐铭池，合肥工业大学机械工程 2028 届。涵盖下肢康复机器人、风电叶片运维机器人、结构吸能构型仿真项目、学科竞赛获奖、课程成绩、威拉里实习与联系方式的工程作品集。" />
+  <meta name="theme-color" content="#EEEBE4" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#0E1620" media="(prefers-color-scheme: dark)" />
+  <link rel="canonical" href="https://mapltynari.github.io/" />
+  <meta property="og:type" content="website" />
+  <meta property="og:locale" content="zh_CN" />
+  <meta property="og:url" content="https://mapltynari.github.io/" />
+  <meta property="og:title" content="唐铭池 · 机械工程作品图纸 DWG-2028" />
+  <meta property="og:description" content="合肥工业大学 · 机械工程 · 2028 届 — 2 项国家级一等奖 · 专业前 8% · CET-6 583" />
+  <meta property="og:image" content="https://mapltynari.github.io/assets/img/rehab/robot.webp" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="./fonts/fonts.css" />
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem('tmc-theme');
+        var theme = saved === 'dark' || saved === 'light'
+          ? saved
+          : (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+        document.documentElement.setAttribute('data-theme', theme);
+      } catch (e) {
+        document.documentElement.setAttribute('data-theme', 'light');
+      }
+    })();
+  </script>
+</head>
+<body>
+  <a class="skip-link" href="#main-content">跳至正文内容</a>
+
+  <!-- Gear intro overlay mount (managed by src/fx/gear-intro.ts) -->
+  <div id="gear-intro-root"></div>
+
+  <!-- Main Drawing Frame Container -->
+  <div id="app" class="dwg-app"></div>
+
+  <!-- Lightbox Modal -->
+  <div id="lightbox" class="lb" hidden role="dialog" aria-modal="true" aria-label="图纸与证书放大查看">
+    <div class="lb__backdrop" data-lb-close></div>
+    <div class="lb__frame">
+      <header class="lb__bar">
+        <span class="lb__code mono" id="lb-code">DWG // VIEW</span>
+        <div class="lb__actions">
+          <span class="lb__counter mono" id="lb-counter">01 / 01</span>
+          <button type="button" class="lb__btn" id="lb-prev" aria-label="上一张">← 上一张</button>
+          <button type="button" class="lb__btn" id="lb-next" aria-label="下一张">下一张 →</button>
+          <button type="button" class="lb__btn lb__btn--close" id="lb-close" aria-label="关闭灯箱">关闭 <kbd>ESC</kbd></button>
+        </div>
+      </header>
+      <figure class="lb__stage">
+        <img id="lb-img" alt="" />
+        <figcaption id="lb-cap" class="lb__cap"></figcaption>
+      </figure>
+    </div>
+  </div>
+
+  <!-- Project Detail Sheet Drawer / Modal -->
+  <div id="project-drawer" class="drawer" hidden role="dialog" aria-modal="true" aria-labelledby="drawer-title">
+    <div class="drawer__backdrop" data-drawer-close></div>
+    <article class="drawer__sheet">
+      <header class="drawer__head">
+        <div class="drawer__head-meta">
+          <span class="mono drawer__code" id="drawer-code">TMC-2026-002</span>
+          <span class="drawer__badge" id="drawer-badge"></span>
+        </div>
+        <div class="drawer__head-actions">
+          <button type="button" class="dwg-btn dwg-btn--ghost" id="drawer-prev" aria-label="上一个项目">← 上一图纸</button>
+          <button type="button" class="dwg-btn dwg-btn--ghost" id="drawer-next" aria-label="下一个项目">下一图纸 →</button>
+          <button type="button" class="dwg-btn dwg-btn--signal" id="drawer-close" aria-label="关闭项目详情">返回总图 <kbd>ESC</kbd></button>
+        </div>
+      </header>
+      <div class="drawer__body" id="drawer-body"></div>
+    </article>
+  </div>
+
+  <!-- Desktop Crosshair Cursor Layer (pointer: fine only) -->
+  <div id="crosshair" class="xhair" aria-hidden="true">
+    <div class="xhair__h"></div>
+    <div class="xhair__v"></div>
+    <div class="xhair__box"></div>
+    <div class="xhair__readout mono" id="xhair-readout">X 0000.0 / Y 0000.0</div>
+  </div>
+
+  <noscript>
+    <div style="padding:32px;font-family:monospace;background:#EEEBE4;color:#14161A;">
+      <h1>唐铭池 · 合肥工业大学 · 机械工程 2028 届</h1>
+      <p>此作品集图纸需要启用 JavaScript。联系邮箱：2024217975@mail.hfut.edu.cn</p>
+    </div>
+  </noscript>
+
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>
