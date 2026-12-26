@@ -42,7 +42,7 @@ export interface ModelExploderOptions {
   title?: string;
   /** Eyebrow label (default: 'DWG // ASM-DEMO-01 · 3D EXPLODED VIEW') */
   eyebrow?: string;
-  /** Honesty disclaimer (default: verbatim v6/spec disclaimer) */
+  /** Deprecated / no-op (kept optional for backward-compatible caller typing) */
   disclaimer?: string;
   /** Part list override (defaults to the 8 parts from v6) */
   parts?: readonly GearPartMeta[];
@@ -606,30 +606,6 @@ function injectStyles(): void {
   color: var(--ink-2, #5B5F66);
 }
 
-.fx-exp-disclaimer {
-  margin: 0;
-  padding: 10px 14px;
-  border-bottom: 1px solid var(--ink, #14161A);
-  border-left: 3px solid var(--signal, #FF4F00);
-  font-family: "PingFang SC", "HarmonyOS Sans SC", "Noto Sans SC", sans-serif;
-  font-size: 12px;
-  line-height: 1.55;
-  color: var(--ink, #14161A);
-}
-
-.fx-exp-disclaimer-tag {
-  display: inline-block;
-  margin-right: 6px;
-  padding: 1px 5px;
-  border: 1px solid var(--signal, #FF4F00);
-  background: var(--signal, #FF4F00);
-  color: var(--signal-ink, #14161A);
-  font-family: 'JetBrains Mono', ui-monospace, monospace;
-  font-size: 10px;
-  font-weight: 700;
-  vertical-align: 1px;
-}
-
 @media (max-width: 900px) {
   .fx-exp:not(.fx-exp--compact) {
     min-height: 0;
@@ -741,7 +717,6 @@ export function mountModelExploder(
   const modelUrl = opts.modelUrl ?? './models/gear-module.glb';
   const titleText = opts.title ?? '齿轮传动关节模块';
   const eyebrowText = opts.eyebrow ?? 'DWG // ASM-DEMO-01 · 3D EXPLODED VIEW';
-  const disclaimerText = opts.disclaimer ?? DEFAULT_DISCLAIMER;
   const isCompact = Boolean(opts.compact) || reduceMotion;
 
   // Build structural DOM immediately (zero Three.js needed)
@@ -826,13 +801,6 @@ export function mountModelExploder(
   bomHead.className = 'fx-exp-bom-head';
   bomHead.innerHTML = `<strong>明细表 // BOM</strong><span>${partsMeta.length} PARTS</span>`;
 
-  const disclaimerEl = document.createElement('p');
-  disclaimerEl.className = 'fx-exp-disclaimer';
-  const disclaimerTag = document.createElement('span');
-  disclaimerTag.className = 'fx-exp-disclaimer-tag';
-  disclaimerTag.textContent = 'NOTE';
-  disclaimerEl.append(disclaimerTag, document.createTextNode(disclaimerText));
-
   const bomCols = document.createElement('div');
   bomCols.className = 'fx-exp-bom-cols';
   bomCols.innerHTML = `<span>序号</span><span>零件名称</span><span style="text-align:right">状态</span>`;
@@ -868,7 +836,7 @@ export function mountModelExploder(
     bomRefs.set(part.key, { btn, vis: visSpan });
   }
 
-  rail.append(bomHead, disclaimerEl, bomCols, bomList);
+  rail.append(bomHead, bomCols, bomList);
   body.append(stage, rail);
   sheet.append(head, body);
   sticky.appendChild(sheet);
