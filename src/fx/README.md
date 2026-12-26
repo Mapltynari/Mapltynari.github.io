@@ -60,7 +60,6 @@ Renders `public/models/gear-module.glb` with matte drafting fills + crisp `Edges
 - **Bundle Splitting**: `three`, `GLTFLoader`, and `OrbitControls` are **only** dynamically imported when the container comes within `400px` of the viewport (`IntersectionObserver`). Zero Three.js code enters the initial bundle.
 - **Offscreen Pause**: Pauses `requestAnimationFrame` whenever the section leaves the viewport or the tab is hidden, and sleeps automatically once camera damping and explosion interpolation settle.
 - **Reduced Motion**: Automatically switches to compact static layout at 72% exploded state (all 8 parts & BOM callouts clearly visible, zero scroll-hijacking or damping motion).
-- **Disclaimer**: Always displays `示意模型：自制的参数化机械装配，仅用于演示交互，不是项目实物`.
 
 ### API
 
@@ -85,7 +84,7 @@ exploder.destroy();
 - `modelUrl?: string` — Defaults to `'./models/gear-module.glb'`.
 - `title?: string` — Defaults to `'齿轮传动关节模块'`.
 - `eyebrow?: string` — Defaults to `'DWG // ASM-DEMO-01 · 3D EXPLODED VIEW'`.
-- `disclaimer?: string` — Defaults to `'示意模型：自制的参数化机械装配，仅用于演示交互，不是项目实物'`.
+- `disclaimer?: string` — Optional no-op retained for backward-compatible caller typing (not rendered).
 - `parts?: readonly { key: GearPartKey; name: string; index?: number }[]` — Compatible directly with `VIEWER_3D.parts` from `src/content.ts`.
 - `eager?: boolean` — Immediately load Three.js instead of waiting for near-viewport.
 - `initialExplode?: number` — Initial explode factor `[0..1]`.
