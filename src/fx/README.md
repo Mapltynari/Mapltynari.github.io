@@ -23,13 +23,13 @@ Theme reactivity is automatic: `model-exploder.ts` watches `document.documentEle
 
 ---
 
-## 1. `src/fx/hero-mechanism.ts` — Live Interactive 3-DOF Articulated Robotic Arm (IK Loop)
+## 1. `src/fx/hero-mechanism.ts` — Live 3D 4-DOF Robotic Arm Conveyor Sorting Cell
 
-Planar 3-DOF articulated robotic arm (`BASE // J0` bolted flanged pedestal on 45° hatched ground datum, `J1` shoulder harmonic drive, tapered machined upper arm `L₁ = 98` with lightening holes, `J2` elbow, slender forearm `L₂ = 90`, `J3` vertical wrist + animated 2-finger parallel gripper) solved via exact analytical 2-link elbow-up Inverse Kinematics:
+Zero-dependency 3D weak-perspective CAD engine rendered on a HiDPI `<canvas>` (no Three.js) depicting an automated 4-DOF robotic arm sorting workpieces off a moving 3D conveyor belt into two 3D bins:
 
-- **Autonomous Pick-and-Place Loop**: Smooth quintic S-curve cycle picking a `--signal`-accented workpiece between `STA-A` and `STA-B` with fading TCP locus trail, `v_TCP` velocity vector, `J1`/`J2` angle arcs, dashed `Rmax` workspace arc, and live `θ₁ / θ₂ / TCP (X,Y) / CLAMP|OPEN` telemetry.
-- **Interactive**: Hovering directly over `el` smoothly tracks a clamped target reticle `⌖` inside the reachable workspace and blends back into the autonomous loop on pointer leave; `setScrollPhase(p)` gently modulates cycle phase on scroll.
-- **Performance & A11y**: Zero external deps; pauses `rAF` when offscreen or hidden; renders a crisp static mid-transfer CAD drawing (0 `rAF`) under `prefers-reduced-motion: reduce`.
+- **3D CAD Renderer**: Right-handed Z-up 3D polyhedra with 3-face directional CAD shading, backface culling, painter's depth sorting, floor grid + `X/Y/Z` datum triad, projected drop shadows, and crisp ink edge outlines derived strictly from CSS vars (`--paper`, `--ink`, `--ink-2`, `--rule`, `--signal`, `--signal-text`, `--fea-*`).
+- **Automated 3D Sorting Loop**: Motorized 3D conveyor with moving slats, end rollers, guide rails, pick stopper, and overhead `SCAN` optical laser arch; alternating Type-A machined steel prisms (`BIN-A`) and Type-B signal-orange cylinders (`BIN-B`) are scanned, clamped by the 3D 2-finger gripper, lifted & swept in 3D via exact analytical 4-DOF IK (`J1` waist yaw + `J2` shoulder + `J3` elbow + `J4` vertical wrist) with a glowing 3D TCP trail, and sorted into matching flashing bins.
+- **Interactive & Guardrails**: Cursor hover over `el` orbits the 3D camera (`±9°` azimuth, `±5°` elevation) for true 3D depth parallax; `setScrollPhase(p)` gently tilts the 3D camera on scroll; live `J1 / J2 / J3 / TCP (X,Y,Z) / CONVEY|PICK|SORT-A|SORT-B` telemetry; auto-recolors on theme switch (`MutationObserver` + `tmc:themechange`); pauses `rAF` when offscreen/hidden; renders a crisp static 3D showcase frame under `prefers-reduced-motion: reduce`.
 
 ### API
 

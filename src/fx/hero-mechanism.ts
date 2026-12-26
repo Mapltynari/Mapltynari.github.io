@@ -1,25 +1,26 @@
 /**
- * Signature Motion Piece: Live Interactive 3-DOF Articulated Robotic Arm (IK Loop)
+ * Signature Motion Piece: True 3D 4-DOF Robotic Arm Conveyor Sorting Cell (Canvas 2D CAD)
  *
- * Mounts inside the hero middle schematic bay: an authentic GB/T-styled planar
- * 3-DOF robotic arm driven by exact analytical 2-link Inverse Kinematics +
- * vertical wrist orientation (`J1` shoulder harmonic drive -> tapered upper arm
- * `L1` with lightening holes -> `J2` elbow -> forearm `L2` -> `J3` wrist ->
- * animated 2-finger parallel gripper):
- * - Continuous quintic S-curve pick-and-place cycle between `STA-A` and `STA-B`
- *   with carried workpiece, fading `--signal` TCP locus trail, and `v_TCP` vector
- * - Interactive cursor target reticle `⌖` when hovering directly over `el`
- *   (clamped inside reachable workspace; blends smoothly back to autonomous loop)
- * - Scroll coupling via `setScrollPhase(p)`
- * - Live tabular-nums engineering telemetry: `θ₁`, `θ₂`, `TCP (X, Y)`, `CLAMP/OPEN`
- * - Zero external dependencies; pauses rAF when offscreen/hidden; crisp static
- *   mid-transfer showcase frame under `prefers-reduced-motion: reduce`
- * - Styled exclusively via CSS custom properties (--paper, --ink, --ink-2, --rule,
- *   --signal, --signal-text, --fea-*).
+ * Zero-dependency 3D weak-perspective CAD engine rendered on a HiDPI <canvas>:
+ * - Right-handed Z-up 3D coordinates with 3-face directional CAD shading, backface
+ *   culling, painter's depth sorting, floor drop shadows, and crisp ink edge strokes.
+ * - Motorized 3D conveyor belt (moving slats, end rollers, guide rails, pick stopper)
+ *   + overhead optical laser scanner arch (`SCAN`) that illuminates each passing part.
+ * - True 3D 4-DOF articulated robotic arm (`J1` waist yaw + `J2` shoulder + `J3` elbow
+ *   + `J4` vertical wrist + animated 3D 2-finger parallel gripper) solved via exact
+ *   analytical 3D Inverse Kinematics.
+ * - Infinite sorting cycle: alternating Type-A machined steel prisms (`BIN-A`) and
+ *   Type-B signal-orange cylinders (`BIN-B`) arrive along the conveyor, get scanned,
+ *   picked, swept through a high 3D arc with a glowing 3D TCP trail, and sorted.
+ * - Subtle cursor 3D orbit parallax (`±9°` azimuth, `±5°` elevation) over `el`,
+ *   scroll tilt via `setScrollPhase(p)`, live `J1/J2/J3/TCP/STATE` telemetry.
+ * - Theme-reactive via CSS vars (--paper, --ink, --ink-2, --rule, --signal,
+ *   --signal-text, --signal-ink, --fea-*), pauses offscreen/hidden, static 3D
+ *   showcase frame under `prefers-reduced-motion: reduce`.
  */
 
 export interface HeroMechanismOptions {
-  /** Optional interaction root (kept for API compatibility; arm tracks pointer directly over `el`). */
+  /** Optional interaction root (kept for API compatibility; 3D orbit tracks pointer over `el`). */
   interactionRoot?: HTMLElement;
 }
 
@@ -29,28 +30,57 @@ export interface HeroMechanismHandle {
 }
 
 const STYLE_ID = 'fx-hero-mechanism-styles';
-const SVG_NS = 'http://www.w3.org/2000/svg';
 
-// Drawing geometry & robot kinematics (viewBox 0 0 368 206; 1 unit = 1 mm)
-const VB_W = 368;
-const VB_H = 206;
-const X1 = 88; // Shoulder J1 pivot X (SVG)
-const Y1 = 148; // Shoulder J1 pivot Y (SVG)
-const Y_GROUND = 184; // 45° hatched datum plane Y (SVG)
+type Vec3 = [number, number, number];
+type RGB = [number, number, number];
 
-const L1 = 98; // Upper arm length (mm)
-const L2 = 90; // Forearm length (mm)
-const L_TCP = 24; // Vertical offset from J3 wrist pivot down to TCP center
-const R_MIN = Math.abs(L1 - L2) + 18; // 26 mm safe inner radius
-const R_MAX = L1 + L2 - 6; // 182 mm safe outer wrist reach
+interface Face3D {
+  pts: Vec3[];
+  fill: string;
+  stroke?: string;
+  lineWidth?: number;
+  depthBias?: number;
+  alpha?: number;
+  noCull?: boolean;
+}
 
-// Workcell station coordinates in robot world space (origin at J1, +X right, +Y up)
-const STA_A_X = 86; // SVG X = 174
-const STA_B_X = 172; // SVG X = 260
-const TCP_PICK_Y = -20; // SVG Y = 168 (block center sitting on fixture surface y = 175)
-const TCP_HOVER_Y = 12;
-const TCP_LIFT_Y = 24;
-const CYCLE_SEC = 8.4;
+interface Palette {
+  paperRgb: RGB;
+  inkRgb: RGB;
+  ink2Rgb: RGB;
+  signalRgb: RGB;
+  fea2Rgb: RGB;
+  paper: string;
+  ink: string;
+  ink2: string;
+  rule: string;
+  signal: string;
+  signalText: string;
+  fea2: string;
+  isDark: boolean;
+}
+
+// 3D Workcell geometry constants (Right-handed Z-up, units in mm)
+const ARM_X = 0;
+const ARM_Y = 26;
+const SHOULDER_Z = 50;
+const L1 = 92;
+const L2 = 86;
+const L_WRIST = 24;
+
+const BELT_Y = -66;
+const BELT_HALF_W = 20;
+const BELT_Z = 24;
+const BELT_X0 = -168;
+const BELT_X1 = 158;
+const SCAN_X = -72;
+const PICK_X = 6;
+const PICK_Z = BELT_Z + 9; // Workpiece TCP center height on belt
+
+const BIN_A: Vec3 = [-106, 36, 14];
+const BIN_B: Vec3 = [108, 36, 14];
+
+const CYCLE_SEC = 5.4;
 
 function prefersReducedMotion(): boolean {
   return (
@@ -60,7 +90,6 @@ function prefersReducedMotion(): boolean {
   );
 }
 
-/** Quintic S-curve smoothstep (zero velocity & zero acceleration at endpoints). */
 function quintic(u: number): number {
   const t = Math.max(0, Math.min(1, u));
   return t * t * t * (10 + t * (-15 + 6 * t));
@@ -70,15 +99,541 @@ function lerp(a: number, b: number, t: number): number {
   return a + (b - a) * t;
 }
 
-function svgEl<K extends keyof SVGElementTagNameMap>(
-  tag: K,
-  attrs: Record<string, string | number> = {}
-): SVGElementTagNameMap[K] {
-  const el = document.createElementNS(SVG_NS, tag);
-  for (const [k, v] of Object.entries(attrs)) {
-    el.setAttribute(k, String(v));
+function parseColorToRgb(raw: string, fallback: RGB): RGB {
+  const s = raw.trim();
+  if (!s) return fallback;
+  if (s.startsWith('#')) {
+    const h = s.slice(1);
+    if (h.length === 3 || h.length === 4) {
+      return [parseInt(h[0] + h[0], 16), parseInt(h[1] + h[1], 16), parseInt(h[2] + h[2], 16)];
+    }
+    if (h.length === 6 || h.length === 8) {
+      return [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)];
+    }
   }
-  return el;
+  const m = s.match(/rgba?\(\s*([\d.]+)[\s,]+([\d.]+)[\s,]+([\d.]+)/i);
+  if (m) return [Number(m[1]), Number(m[2]), Number(m[3])];
+  return fallback;
+}
+
+function mixRgb(a: RGB, b: RGB, t: number): RGB {
+  const c = Math.max(0, Math.min(1, t));
+  return [a[0] + (b[0] - a[0]) * c, a[1] + (b[1] - a[1]) * c, a[2] + (b[2] - a[2]) * c];
+}
+
+function rgbStr(c: RGB, alpha = 1): string {
+  const r = Math.max(0, Math.min(255, Math.round(c[0])));
+  const g = Math.max(0, Math.min(255, Math.round(c[1])));
+  const b = Math.max(0, Math.min(255, Math.round(c[2])));
+  return alpha >= 0.999 ? `rgb(${r},${g},${b})` : `rgba(${r},${g},${b},${alpha.toFixed(3)})`;
+}
+
+function readPalette(el: HTMLElement): Palette {
+  const cs = getComputedStyle(el);
+  const rcs = getComputedStyle(document.documentElement);
+  const get = (k: string, fb: string) => cs.getPropertyValue(k).trim() || rcs.getPropertyValue(k).trim() || fb;
+
+  const paperRgb = parseColorToRgb(get('--paper', '#EEEBE4'), [238, 235, 228]);
+  const inkRgb = parseColorToRgb(get('--ink', '#14161A'), [20, 22, 26]);
+  const ink2Rgb = parseColorToRgb(get('--ink-2', '#5B5F66'), [91, 95, 102]);
+  const signalRgb = parseColorToRgb(get('--signal', '#FF4F00'), [255, 79, 0]);
+  const fea2Rgb = parseColorToRgb(get('--fea-2', '#22B5BF'), [34, 181, 191]);
+  const signalText = get('--signal-text', '#A83200');
+  const luma = (0.2126 * paperRgb[0] + 0.7152 * paperRgb[1] + 0.0722 * paperRgb[2]) / 255;
+
+  return {
+    paperRgb,
+    inkRgb,
+    ink2Rgb,
+    signalRgb,
+    fea2Rgb,
+    paper: rgbStr(paperRgb),
+    ink: rgbStr(inkRgb),
+    ink2: rgbStr(ink2Rgb),
+    rule: rgbStr(inkRgb, luma < 0.35 ? 0.14 : 0.11),
+    signal: rgbStr(signalRgb),
+    signalText,
+    fea2: rgbStr(fea2Rgb),
+    isDark: luma < 0.35,
+  };
+}
+
+// Vector math helpers
+const sub = (a: Vec3, b: Vec3): Vec3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+const dot = (a: Vec3, b: Vec3): number => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const cross = (a: Vec3, b: Vec3): Vec3 => [
+  a[1] * b[2] - a[2] * b[1],
+  a[2] * b[0] - a[0] * b[2],
+  a[0] * b[1] - a[1] * b[0],
+];
+const norm = (v: Vec3): Vec3 => {
+  const l = Math.hypot(v[0], v[1], v[2]) || 1;
+  return [v[0] / l, v[1] / l, v[2] / l];
+};
+
+const LIGHT_DIR = norm([-0.42, -0.58, 0.86]);
+
+interface Camera3D {
+  eye: Vec3;
+  fwd: Vec3;
+  right: Vec3;
+  up: Vec3;
+  cx: number;
+  cy: number;
+  focal: number;
+}
+
+function makeCamera(azRad: number, elRad: number, dist: number, target: Vec3, w: number, h: number): Camera3D {
+  const eye: Vec3 = [
+    target[0] + dist * Math.cos(elRad) * Math.sin(azRad),
+    target[1] - dist * Math.cos(elRad) * Math.cos(azRad),
+    target[2] + dist * Math.sin(elRad),
+  ];
+  const fwd = norm(sub(target, eye));
+  const right = norm(cross(fwd, [0, 0, 1]));
+  const up = cross(right, fwd);
+  const focal = Math.min(w * 1.4, h * 2.38);
+  return { eye, fwd, right, up, cx: w * 0.5, cy: h * 0.505, focal };
+}
+
+function project(cam: Camera3D, p: Vec3): [number, number, number] {
+  const v = sub(p, cam.eye);
+  const d = Math.max(10, dot(v, cam.fwd));
+  const s = cam.focal / d;
+  return [cam.cx + dot(v, cam.right) * s, cam.cy - dot(v, cam.up) * s, d];
+}
+
+function shadeColor(base: RGB, darkTone: RGB, lightTone: RGB, normal: Vec3, isDark: boolean): string {
+  const ndl = dot(normal, LIGHT_DIR);
+  const t = Math.max(0, Math.min(1, ndl * 0.5 + 0.5));
+  const mixed = t < 0.5 ? mixRgb(darkTone, base, t * 2) : mixRgb(base, lightTone, (t - 0.5) * 2);
+  return rgbStr(mixed, isDark ? 0.98 : 1);
+}
+
+/** Adds an oriented 3D box (rotated around Z by yawRad) into `faces`. */
+function pushBox(
+  faces: Face3D[],
+  cx: number,
+  cy: number,
+  cz: number,
+  sx: number,
+  sy: number,
+  sz: number,
+  yawRad: number,
+  base: RGB,
+  darkT: RGB,
+  lightT: RGB,
+  stroke: string,
+  isDark: boolean,
+  lineWidth = 1.05,
+  depthBias = 0
+): void {
+  const hx = sx * 0.5;
+  const hy = sy * 0.5;
+  const hz = sz * 0.5;
+  const c = Math.cos(yawRad);
+  const s = Math.sin(yawRad);
+  const pt = (lx: number, ly: number, lz: number): Vec3 => [
+    cx + lx * c - ly * s,
+    cy + lx * s + ly * c,
+    cz + lz,
+  ];
+
+  const v = [
+    pt(-hx, -hy, -hz), // 0
+    pt(hx, -hy, -hz),  // 1
+    pt(hx, hy, -hz),   // 2
+    pt(-hx, hy, -hz),  // 3
+    pt(-hx, -hy, hz),  // 4
+    pt(hx, -hy, hz),   // 5
+    pt(hx, hy, hz),    // 6
+    pt(-hx, hy, hz),   // 7
+  ];
+
+  // CCW outward-facing quads
+  const quads: [number, number, number, number][] = [
+    [4, 5, 6, 7], // +Z top
+    [0, 3, 2, 1], // -Z bottom
+    [0, 1, 5, 4], // -Y front
+    [2, 3, 7, 6], // +Y back
+    [1, 2, 6, 5], // +X right
+    [3, 0, 4, 7], // -X left
+  ];
+
+  for (const [a, b, d, e] of quads) {
+    const p0 = v[a];
+    const p1 = v[b];
+    const p2 = v[d];
+    const p3 = v[e];
+    const n = norm(cross(sub(p1, p0), sub(p2, p0)));
+    faces.push({
+      pts: [p0, p1, p2, p3],
+      fill: shadeColor(base, darkT, lightT, n, isDark),
+      stroke,
+      lineWidth,
+      depthBias,
+    });
+  }
+}
+
+/** Adds a tapered 3D mechanical arm link aligned along the arm's yaw plane from p0 to p1. */
+function pushArmBeam(
+  faces: Face3D[],
+  p0: Vec3,
+  p1: Vec3,
+  yawRad: number,
+  w0: number,
+  h0: number,
+  w1: number,
+  h1: number,
+  base: RGB,
+  darkT: RGB,
+  lightT: RGB,
+  stroke: string,
+  isDark: boolean,
+  depthBias = 0
+): void {
+  const dir = norm(sub(p1, p0));
+  // Side normal perpendicular to arm vertical yaw plane
+  const side: Vec3 = [-Math.sin(yawRad), Math.cos(yawRad), 0];
+  const up = norm(cross(side, dir));
+
+  const ring = (p: Vec3, hw: number, hh: number): Vec3[] => [
+    [p[0] - side[0] * hw - up[0] * hh, p[1] - side[1] * hw - up[1] * hh, p[2] - side[2] * hw - up[2] * hh],
+    [p[0] + side[0] * hw - up[0] * hh, p[1] + side[1] * hw - up[1] * hh, p[2] + side[2] * hw - up[2] * hh],
+    [p[0] + side[0] * hw + up[0] * hh, p[1] + side[1] * hw + up[1] * hh, p[2] + side[2] * hw + up[2] * hh],
+    [p[0] - side[0] * hw + up[0] * hh, p[1] - side[1] * hw + up[1] * hh, p[2] - side[2] * hw + up[2] * hh],
+  ];
+
+  const r0 = ring(p0, w0 * 0.5, h0 * 0.5);
+  const r1 = ring(p1, w1 * 0.5, h1 * 0.5);
+
+  const quads: Vec3[][] = [
+    [r0[3], r0[2], r1[2], r1[3]], // top
+    [r0[0], r1[0], r1[1], r0[1]], // bottom
+    [r0[1], r1[1], r1[2], r0[2]], // +side cheek
+    [r0[0], r0[3], r1[3], r1[0]], // -side cheek
+    [r1[0], r1[3], r1[2], r1[1]], // end cap p1
+    [r0[0], r0[1], r0[2], r0[3]], // end cap p0
+  ];
+
+  for (const q of quads) {
+    const n = norm(cross(sub(q[1], q[0]), sub(q[2], q[0])));
+    faces.push({
+      pts: q,
+      fill: shadeColor(base, darkT, lightT, n, isDark),
+      stroke,
+      lineWidth: 1.05,
+      depthBias,
+    });
+  }
+}
+
+/** Adds an N-sided 3D cylinder aligned along Z or along an arbitrary horizontal yaw-side axis. */
+function pushCylinder(
+  faces: Face3D[],
+  cx: number,
+  cy: number,
+  cz: number,
+  radius: number,
+  length: number,
+  axis: Vec3,
+  segs: number,
+  base: RGB,
+  darkT: RGB,
+  lightT: RGB,
+  stroke: string,
+  isDark: boolean,
+  lineWidth = 0.95,
+  depthBias = 0
+): void {
+  const ax = norm(axis);
+  const ref: Vec3 = Math.abs(ax[2]) > 0.9 ? [1, 0, 0] : [0, 0, 1];
+  const u = norm(cross(ax, ref));
+  const v = cross(ax, u);
+  const hl = length * 0.5;
+
+  const cap0: Vec3[] = [];
+  const cap1: Vec3[] = [];
+  for (let i = 0; i < segs; i++) {
+    const a = (i / segs) * Math.PI * 2;
+    const ca = Math.cos(a) * radius;
+    const sa = Math.sin(a) * radius;
+    const rx = u[0] * ca + v[0] * sa;
+    const ry = u[1] * ca + v[1] * sa;
+    const rz = u[2] * ca + v[2] * sa;
+    cap0.push([cx - ax[0] * hl + rx, cy - ax[1] * hl + ry, cz - ax[2] * hl + rz]);
+    cap1.push([cx + ax[0] * hl + rx, cy + ax[1] * hl + ry, cz + ax[2] * hl + rz]);
+  }
+
+  // Side quads
+  for (let i = 0; i < segs; i++) {
+    const j = (i + 1) % segs;
+    const q: Vec3[] = [cap0[i], cap0[j], cap1[j], cap1[i]];
+    const n = norm(cross(sub(q[1], q[0]), sub(q[2], q[0])));
+    faces.push({
+      pts: q,
+      fill: shadeColor(base, darkT, lightT, n, isDark),
+      stroke,
+      lineWidth: lineWidth * 0.72,
+      depthBias,
+    });
+  }
+
+  // End caps
+  faces.push({
+    pts: cap1,
+    fill: shadeColor(base, darkT, lightT, ax, isDark),
+    stroke,
+    lineWidth,
+    depthBias,
+  });
+  const negAx: Vec3 = [-ax[0], -ax[1], -ax[2]];
+  faces.push({
+    pts: [...cap0].reverse(),
+    fill: shadeColor(base, darkT, lightT, negAx, isDark),
+    stroke,
+    lineWidth,
+    depthBias,
+  });
+}
+
+interface IK3D {
+  j1Yaw: number;
+  j2Pitch: number;
+  j3Elbow: number;
+  shoulder: Vec3;
+  elbow: Vec3;
+  wrist: Vec3;
+  tcp: Vec3;
+}
+
+/** Exact analytical 3D 4-DOF IK: J1 waist yaw + 2-link vertical-plane elbow-up IK + vertical wrist J4. */
+function solveArmIK3D(tcpTarget: Vec3): IK3D {
+  const dx = tcpTarget[0] - ARM_X;
+  const dy = tcpTarget[1] - ARM_Y;
+  const j1Yaw = Math.atan2(dy, dx);
+  const rRaw = Math.hypot(dx, dy);
+  const dzRaw = tcpTarget[2] + L_WRIST - SHOULDER_Z;
+
+  // Clamp wrist inside safe non-singular reach
+  let r = rRaw;
+  let dz = dzRaw;
+  const maxReach = L1 + L2 - 5;
+  const minReach = Math.abs(L1 - L2) + 16;
+  const dRaw = Math.hypot(r, dz);
+  if (dRaw > maxReach) {
+    const s = maxReach / dRaw;
+    r *= s;
+    dz *= s;
+  } else if (dRaw < minReach) {
+    const s = minReach / Math.max(0.001, dRaw);
+    r *= s;
+    dz *= s;
+  }
+
+  const d = Math.hypot(r, dz);
+  const cosT3 = Math.max(-0.996, Math.min(0.996, (d * d - L1 * L1 - L2 * L2) / (2 * L1 * L2)));
+  const j3Elbow = -Math.acos(cosT3); // Elbow-up industrial posture
+  const phi = Math.atan2(dz, r);
+  const psi = Math.atan2(L2 * Math.sin(j3Elbow), L1 + L2 * Math.cos(j3Elbow));
+  const j2Pitch = phi - psi;
+
+  const c1 = Math.cos(j1Yaw);
+  const s1 = Math.sin(j1Yaw);
+  const rElbow = L1 * Math.cos(j2Pitch);
+  const zElbow = SHOULDER_Z + L1 * Math.sin(j2Pitch);
+  const rWrist = rElbow + L2 * Math.cos(j2Pitch + j3Elbow);
+  const zWrist = zElbow + L2 * Math.sin(j2Pitch + j3Elbow);
+
+  const shoulder: Vec3 = [ARM_X, ARM_Y, SHOULDER_Z];
+  const elbow: Vec3 = [ARM_X + rElbow * c1, ARM_Y + rElbow * s1, zElbow];
+  const wrist: Vec3 = [ARM_X + rWrist * c1, ARM_Y + rWrist * s1, zWrist];
+  const tcp: Vec3 = [wrist[0], wrist[1], wrist[2] - L_WRIST];
+
+  return { j1Yaw, j2Pitch, j3Elbow, shoulder, elbow, wrist, tcp };
+}
+
+interface WorkpieceRender {
+  type: 'A' | 'B';
+  pos: Vec3;
+  yaw: number;
+}
+
+interface CellState {
+  tcp: Vec3;
+  jaw: number; // 0 = clamped, 1 = open
+  stateLabel: 'CONVEY' | 'PICK' | 'SORT-A' | 'SORT-B';
+  activeType: 'A' | 'B';
+  workpieces: WorkpieceRender[];
+  scanIntensity: number;
+  scanPartType: 'A' | 'B';
+  binAFlash: number;
+  binBFlash: number;
+  stopperUp: number;
+  recordTrail: boolean;
+}
+
+/** Evaluates the infinite synchronized conveyor + 3D sorting cell state at global time `tSec`. */
+function evaluateCell(tSec: number): CellState {
+  const totalCycles = tSec / CYCLE_SEC;
+  const cycleIdx = Math.floor(totalCycles);
+  const u = ((totalCycles % 1) + 1) % 1;
+
+  const activeType: 'A' | 'B' = cycleIdx % 2 === 0 ? 'A' : 'B';
+  const nextType: 'A' | 'B' = activeType === 'A' ? 'B' : 'A';
+  const targetBin = activeType === 'A' ? BIN_A : BIN_B;
+  const sortLabel: 'SORT-A' | 'SORT-B' = activeType === 'A' ? 'SORT-A' : 'SORT-B';
+
+  const readyTcp: Vec3 = [PICK_X, BELT_Y, PICK_Z + 28];
+  const pickTcp: Vec3 = [PICK_X, BELT_Y, PICK_Z];
+  const liftTcp: Vec3 = [PICK_X, BELT_Y, 86];
+  const binHover: Vec3 = [targetBin[0], targetBin[1], 86];
+  const binDrop: Vec3 = [targetBin[0], targetBin[1], 36];
+
+  let tcp: Vec3 = [...readyTcp];
+  let jaw = 1;
+  let stateLabel: CellState['stateLabel'] = 'CONVEY';
+  let activePartPos: Vec3 = [PICK_X, BELT_Y, PICK_Z];
+  let activePartYaw = 0;
+  let binAFlash = 0;
+  let binBFlash = 0;
+  let stopperUp = 0;
+  let recordTrail = false;
+
+  if (u < 0.28) {
+    // Part conveys from X=-112 through SCAN (-72) into PICK_X (+6)
+    const t = u / 0.28;
+    const partX = lerp(-112, PICK_X, t);
+    activePartPos = [partX, BELT_Y, PICK_Z];
+    tcp = [PICK_X, BELT_Y, PICK_Z + 28 - 4 * Math.sin(t * Math.PI)];
+    jaw = 1;
+    stateLabel = 'CONVEY';
+    stopperUp = u > 0.22 ? quintic((u - 0.22) / 0.06) : 0;
+  } else if (u < 0.37) {
+    // Descend & clamp onto workpiece at pick zone
+    const sub = (u - 0.28) / 0.09;
+    stopperUp = 1;
+    activePartPos = [PICK_X, BELT_Y, PICK_Z];
+    stateLabel = 'PICK';
+    if (sub < 0.55) {
+      const t = quintic(sub / 0.55);
+      tcp = [PICK_X, BELT_Y, lerp(PICK_Z + 28, PICK_Z, t)];
+      jaw = 1;
+    } else {
+      const t = quintic((sub - 0.55) / 0.45);
+      tcp = [...pickTcp];
+      jaw = 1 - t;
+    }
+  } else if (u < 0.46) {
+    // Vertical lift off conveyor
+    const t = quintic((u - 0.37) / 0.09);
+    tcp = [PICK_X, BELT_Y, lerp(PICK_Z, 86, t)];
+    activePartPos = [...tcp];
+    jaw = 0;
+    stateLabel = sortLabel;
+    stopperUp = 1 - t;
+    recordTrail = true;
+  } else if (u < 0.68) {
+    // Sweeping 3D arc transfer to BIN-A or BIN-B
+    const t = quintic((u - 0.46) / 0.22);
+    const omt = 1 - t;
+    const ctrlX = targetBin[0] * 0.58;
+    const ctrlY = -12;
+    const ctrlZ = 116;
+    tcp = [
+      omt * omt * liftTcp[0] + 2 * omt * t * ctrlX + t * t * binHover[0],
+      omt * omt * liftTcp[1] + 2 * omt * t * ctrlY + t * t * binHover[1],
+      omt * omt * liftTcp[2] + 2 * omt * t * ctrlZ + t * t * binHover[2],
+    ];
+    activePartPos = [...tcp];
+    activePartYaw = t * (activeType === 'A' ? -0.9 : 0.9);
+    jaw = 0;
+    stateLabel = sortLabel;
+    recordTrail = true;
+  } else if (u < 0.77) {
+    // Lower into target bin
+    const t = quintic((u - 0.68) / 0.09);
+    tcp = [targetBin[0], targetBin[1], lerp(86, 36, t)];
+    activePartPos = [...tcp];
+    activePartYaw = activeType === 'A' ? -0.9 : 0.9;
+    jaw = 0;
+    stateLabel = sortLabel;
+    recordTrail = true;
+  } else if (u < 0.85) {
+    // Release jaws & drop workpiece cleanly into bin
+    const t = quintic((u - 0.77) / 0.08);
+    tcp = [...binDrop];
+    jaw = t;
+    stateLabel = sortLabel;
+    const dropZ = lerp(36, 15, quintic(Math.max(0, (t - 0.2) / 0.8)));
+    activePartPos = [targetBin[0], targetBin[1], dropZ];
+    activePartYaw = activeType === 'A' ? -0.9 : 0.9;
+    const flash = Math.sin(Math.min(1, Math.max(0, (t - 0.35) / 0.65)) * Math.PI);
+    if (activeType === 'A') binAFlash = flash;
+    else binBFlash = flash;
+  } else {
+    // Swing smoothly back to conveyor ready pose while workpiece rests in bin
+    const t = quintic((u - 0.85) / 0.15);
+    const omt = 1 - t;
+    const ctrlX = targetBin[0] * 0.45;
+    const ctrlY = -18;
+    const ctrlZ = 94;
+    tcp = [
+      omt * omt * binDrop[0] + 2 * omt * t * ctrlX + t * t * readyTcp[0],
+      omt * omt * binDrop[1] + 2 * omt * t * ctrlY + t * t * readyTcp[1],
+      omt * omt * binDrop[2] + 2 * omt * t * ctrlZ + t * t * readyTcp[2],
+    ];
+    jaw = 1;
+    stateLabel = 'CONVEY';
+    activePartPos = [targetBin[0], targetBin[1], 15];
+    activePartYaw = activeType === 'A' ? -0.9 : 0.9;
+    const tailFlash = Math.max(0, 1 - t * 2.4);
+    if (activeType === 'A') binAFlash = tailFlash * 0.45;
+    else binBFlash = tailFlash * 0.45;
+  }
+
+  // Always show the incoming next workpiece entering from the left end of the conveyor
+  const workpieces: WorkpieceRender[] = [
+    { type: activeType, pos: activePartPos, yaw: activePartYaw },
+  ];
+  let scanIntensity = 0;
+  let scanPartType: 'A' | 'B' = activeType;
+
+  // Check scan trigger for active part during convey
+  if (u < 0.28) {
+    const dScan = Math.abs(activePartPos[0] - SCAN_X);
+    if (dScan < 24) {
+      scanIntensity = Math.max(scanIntensity, 1 - dScan / 24);
+      scanPartType = activeType;
+    }
+  }
+
+  // Incoming next workpiece arrives smoothly across u in [0.58..1.00] from X=-166 to X=-112
+  if (u >= 0.58) {
+    const nt = (u - 0.58) / 0.42;
+    const nextX = lerp(-166, -112, nt);
+    workpieces.push({ type: nextType, pos: [nextX, BELT_Y, PICK_Z], yaw: 0 });
+    const dScan = Math.abs(nextX - SCAN_X);
+    if (dScan < 24) {
+      scanIntensity = Math.max(scanIntensity, 1 - dScan / 24);
+      scanPartType = nextType;
+    }
+  }
+
+  return {
+    tcp,
+    jaw,
+    stateLabel,
+    activeType,
+    workpieces,
+    scanIntensity,
+    scanPartType,
+    binAFlash,
+    binBFlash,
+    stopperUp,
+    recordTrail,
+  };
 }
 
 function injectStyles(): void {
@@ -125,123 +680,20 @@ function injectStyles(): void {
   background: var(--signal, #FF4F00);
 }
 
-.fx-hmech-svg {
+.fx-hmech-canvas-wrap {
+  position: relative;
   width: 100%;
-  height: auto;
+  aspect-ratio: 16 / 9.4;
+  min-height: 170px;
+}
+
+.fx-hmech-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
   display: block;
-  overflow: visible;
-  cursor: crosshair;
-}
-
-.fx-hmech-svg .ra-axis {
-  fill: none;
-  stroke: var(--ink-2, #5B5F66);
-  stroke-width: 0.8;
-  stroke-dasharray: 10 3.5 2 3.5;
-  opacity: 0.65;
-}
-
-.fx-hmech-svg .ra-reach {
-  fill: none;
-  stroke: var(--ink-2, #5B5F66);
-  stroke-width: 0.8;
-  stroke-dasharray: 4 4;
-  opacity: 0.45;
-}
-
-.fx-hmech-svg .ra-hatch {
-  fill: none;
-  stroke: var(--ink-2, #5B5F66);
-  stroke-width: 0.72;
-  opacity: 0.55;
-}
-
-.fx-hmech-svg .ra-solid {
-  fill: var(--paper, #EEEBE4);
-  stroke: var(--ink, #14161A);
-  stroke-width: 1.4;
-  stroke-linejoin: round;
-  stroke-linecap: round;
-}
-
-.fx-hmech-svg .ra-thin {
-  fill: none;
-  stroke: var(--ink, #14161A);
-  stroke-width: 0.9;
-  stroke-linecap: round;
-}
-
-.fx-hmech-svg .ra-dim {
-  fill: none;
-  stroke: var(--ink-2, #5B5F66);
-  stroke-width: 0.8;
-}
-
-.fx-hmech-svg .ra-pitch {
-  fill: none;
-  stroke: var(--signal, #FF4F00);
-  stroke-width: 0.9;
-  stroke-dasharray: 6 3 1.5 3;
-  opacity: 0.85;
-}
-
-.fx-hmech-svg .ra-arc {
-  fill: none;
-  stroke: var(--signal, #FF4F00);
-  stroke-width: 1;
-  opacity: 0.78;
-}
-
-.fx-hmech-svg .ra-trail {
-  fill: none;
-  stroke: var(--signal, #FF4F00);
-  stroke-width: 1.65;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  opacity: 0.88;
-}
-
-.fx-hmech-svg .ra-vec {
-  fill: none;
-  stroke: var(--fea-2, #22B5BF);
-  stroke-width: 1.5;
-  stroke-linecap: round;
-}
-
-.fx-hmech-svg .ra-vec-head {
-  fill: var(--fea-2, #22B5BF);
-}
-
-.fx-hmech-svg .ra-part {
-  fill: var(--paper, #EEEBE4);
-  stroke: var(--signal, #FF4F00);
-  stroke-width: 1.55;
-  stroke-linejoin: round;
-}
-
-.fx-hmech-svg .ra-part-fill {
-  fill: var(--signal, #FF4F00);
-  fill-opacity: 0.16;
-}
-
-.fx-hmech-svg .ra-reticle {
-  fill: none;
-  stroke: var(--signal, #FF4F00);
-  stroke-width: 1.1;
-}
-
-.fx-hmech-svg .ra-lbl {
-  fill: var(--ink-2, #5B5F66);
-  font-family: 'JetBrains Mono', ui-monospace, monospace;
-  font-size: 8px;
-  letter-spacing: 0.04em;
-}
-
-.fx-hmech-svg .ra-lbl-sig {
-  fill: var(--signal-text, #A83200);
-  font-family: 'JetBrains Mono', ui-monospace, monospace;
-  font-size: 8px;
-  font-weight: 700;
+  cursor: grab;
 }
 
 .fx-hmech-readout {
@@ -249,10 +701,10 @@ function injectStyles(): void {
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 4px 10px;
+  gap: 4px 8px;
   padding-top: 4px;
   border-top: 1px dashed var(--rule, rgba(20,22,26,0.16));
-  font-size: 9.2px;
+  font-size: 9px;
   color: var(--ink-2, #5B5F66);
 }
 
@@ -262,14 +714,14 @@ function injectStyles(): void {
 }
 
 .fx-hmech-readout .ra-state {
-  padding: 0 4px;
+  padding: 0 5px;
   border: 1px solid var(--signal, #FF4F00);
   color: var(--signal-text, #A83200);
   font-weight: 700;
   font-size: 8.5px;
 }
 
-.fx-hmech-readout .ra-state.is-clamp {
+.fx-hmech-readout .ra-state.is-hot {
   background: var(--signal, #FF4F00);
   color: var(--signal-ink, #14161A);
 }
@@ -277,186 +729,8 @@ function injectStyles(): void {
   document.head.appendChild(style);
 }
 
-interface CycleSample {
-  tcpX: number;
-  tcpY: number;
-  /** Gripper jaw opening: 0 = clamped on workpiece, 1 = open */
-  jaw: number;
-  /** Whether workpiece is currently held by gripper */
-  carrying: boolean;
-  /** Resting station when not carried */
-  blockStation: 'A' | 'B';
-}
-
 /**
- * Evaluates a C1-continuous, bidirectional pick-and-place trajectory at cycle phase u in [0, 1).
- * Transfers workpiece STA-A -> STA-B -> STA-A seamlessly with quintic S-curve easing.
- */
-function sampleCycle(uRaw: number): CycleSample {
-  const u = ((uRaw % 1) + 1) % 1;
-
-  // 1. Descend to STA-A (open)
-  if (u < 0.07) {
-    const t = quintic(u / 0.07);
-    return { tcpX: STA_A_X, tcpY: lerp(TCP_HOVER_Y, TCP_PICK_Y, t), jaw: 1, carrying: false, blockStation: 'A' };
-  }
-  // 2. Clamp at STA-A
-  if (u < 0.13) {
-    const t = quintic((u - 0.07) / 0.06);
-    return { tcpX: STA_A_X, tcpY: TCP_PICK_Y, jaw: 1 - t, carrying: t > 0.65, blockStation: 'A' };
-  }
-  // 3. Lift off STA-A
-  if (u < 0.21) {
-    const t = quintic((u - 0.13) / 0.08);
-    return { tcpX: STA_A_X, tcpY: lerp(TCP_PICK_Y, TCP_LIFT_Y, t), jaw: 0, carrying: true, blockStation: 'A' };
-  }
-  // 4. Curved inspection transfer STA-A -> STA-B (quadratic Bezier arc with quintic timing)
-  if (u < 0.38) {
-    const t = quintic((u - 0.21) / 0.17);
-    const omt = 1 - t;
-    const ctrlX = (STA_A_X + STA_B_X) * 0.5;
-    const ctrlY = 58;
-    const tcpX = omt * omt * STA_A_X + 2 * omt * t * ctrlX + t * t * STA_B_X;
-    const tcpY = omt * omt * TCP_LIFT_Y + 2 * omt * t * ctrlY + t * t * TCP_LIFT_Y;
-    return { tcpX, tcpY, jaw: 0, carrying: true, blockStation: 'A' };
-  }
-  // 5. Precision descent onto STA-B
-  if (u < 0.45) {
-    const t = quintic((u - 0.38) / 0.07);
-    return { tcpX: STA_B_X, tcpY: lerp(TCP_LIFT_Y, TCP_PICK_Y, t), jaw: 0, carrying: true, blockStation: 'B' };
-  }
-  // 6. Release workpiece at STA-B
-  if (u < 0.51) {
-    const t = quintic((u - 0.45) / 0.06);
-    return { tcpX: STA_B_X, tcpY: TCP_PICK_Y, jaw: t, carrying: t < 0.35, blockStation: 'B' };
-  }
-  // 7. Retract to STA-B hover (open)
-  if (u < 0.57) {
-    const t = quintic((u - 0.51) / 0.06);
-    return { tcpX: STA_B_X, tcpY: lerp(TCP_PICK_Y, TCP_HOVER_Y, t), jaw: 1, carrying: false, blockStation: 'B' };
-  }
-  // 8. Descend & re-grip at STA-B
-  if (u < 0.63) {
-    const sub = (u - 0.57) / 0.06;
-    if (sub < 0.55) {
-      const t = quintic(sub / 0.55);
-      return { tcpX: STA_B_X, tcpY: lerp(TCP_HOVER_Y, TCP_PICK_Y, t), jaw: 1, carrying: false, blockStation: 'B' };
-    }
-    const t = quintic((sub - 0.55) / 0.45);
-    return { tcpX: STA_B_X, tcpY: TCP_PICK_Y, jaw: 1 - t, carrying: t > 0.65, blockStation: 'B' };
-  }
-  // 9. Lift off STA-B
-  if (u < 0.7) {
-    const t = quintic((u - 0.63) / 0.07);
-    return { tcpX: STA_B_X, tcpY: lerp(TCP_PICK_Y, TCP_LIFT_Y, t), jaw: 0, carrying: true, blockStation: 'B' };
-  }
-  // 10. Curved return arc STA-B -> STA-A
-  if (u < 0.87) {
-    const t = quintic((u - 0.7) / 0.17);
-    const omt = 1 - t;
-    const ctrlX = (STA_A_X + STA_B_X) * 0.5;
-    const ctrlY = 50;
-    const tcpX = omt * omt * STA_B_X + 2 * omt * t * ctrlX + t * t * STA_A_X;
-    const tcpY = omt * omt * TCP_LIFT_Y + 2 * omt * t * ctrlY + t * t * TCP_LIFT_Y;
-    return { tcpX, tcpY, jaw: 0, carrying: true, blockStation: 'B' };
-  }
-  // 11. Descend onto STA-A & release
-  if (u < 0.94) {
-    const sub = (u - 0.87) / 0.07;
-    if (sub < 0.6) {
-      const t = quintic(sub / 0.6);
-      return { tcpX: STA_A_X, tcpY: lerp(TCP_LIFT_Y, TCP_PICK_Y, t), jaw: 0, carrying: true, blockStation: 'A' };
-    }
-    const t = quintic((sub - 0.6) / 0.4);
-    return { tcpX: STA_A_X, tcpY: TCP_PICK_Y, jaw: t, carrying: t < 0.35, blockStation: 'A' };
-  }
-  // 12. Retract cleanly to STA-A hover (matches u = 0)
-  const t = quintic((u - 0.94) / 0.06);
-  return { tcpX: STA_A_X, tcpY: lerp(TCP_PICK_Y, TCP_HOVER_Y, t), jaw: 1, carrying: false, blockStation: 'A' };
-}
-
-interface IKSolution {
-  theta1Rad: number;
-  theta2Rad: number;
-  j2x: number;
-  j2y: number;
-  j3x: number;
-  j3y: number;
-  tcpSvgX: number;
-  tcpSvgY: number;
-  worldTcpX: number;
-  worldTcpY: number;
-}
-
-/**
- * Exact analytical 2-link elbow-up IK for vertical-wrist 3-DOF arm.
- * World origin at shoulder J1 (+X right, +Y up); wrist J3 = (tcpX, tcpY + L_TCP).
- */
-function solveArmIK(tcpX: number, tcpY: number): IKSolution {
-  let wx = tcpX;
-  let wy = tcpY + L_TCP;
-
-  let dist = Math.hypot(wx, wy);
-  if (dist > R_MAX) {
-    const s = R_MAX / dist;
-    wx *= s;
-    wy *= s;
-    dist = R_MAX;
-  } else if (dist < R_MIN) {
-    const s = R_MIN / Math.max(0.001, dist);
-    wx *= s;
-    wy *= s;
-    dist = R_MIN;
-  }
-
-  const cosT2 = Math.max(-0.998, Math.min(0.998, (dist * dist - L1 * L1 - L2 * L2) / (2 * L1 * L2)));
-  // Negative theta2 = elbow-up industrial posture
-  const theta2Rad = -Math.acos(cosT2);
-  const phi = Math.atan2(wy, wx);
-  const psi = Math.atan2(L2 * Math.sin(theta2Rad), L1 + L2 * Math.cos(theta2Rad));
-  const theta1Rad = phi - psi;
-
-  const j2wx = L1 * Math.cos(theta1Rad);
-  const j2wy = L1 * Math.sin(theta1Rad);
-  const j3wx = j2wx + L2 * Math.cos(theta1Rad + theta2Rad);
-  const j3wy = j2wy + L2 * Math.sin(theta1Rad + theta2Rad);
-
-  return {
-    theta1Rad,
-    theta2Rad,
-    j2x: X1 + j2wx,
-    j2y: Y1 - j2wy,
-    j3x: X1 + j3wx,
-    j3y: Y1 - j3wy,
-    tcpSvgX: X1 + j3wx,
-    tcpSvgY: Y1 - (j3wy - L_TCP),
-    worldTcpX: j3wx,
-    worldTcpY: j3wy - L_TCP,
-  };
-}
-
-function describeArc(cx: number, cy: number, r: number, startRad: number, endRad: number): string {
-  // World radians (+CCW) converted to SVG coords (Y down)
-  const sx = cx + r * Math.cos(startRad);
-  const sy = cy - r * Math.sin(startRad);
-  const ex = cx + r * Math.cos(endRad);
-  const ey = cy - r * Math.sin(endRad);
-  const diff = endRad - startRad;
-  const large = Math.abs(diff) > Math.PI ? 1 : 0;
-  const sweep = diff >= 0 ? 0 : 1; // CCW in world = sweep 0 in SVG
-  return `M${sx.toFixed(1)} ${sy.toFixed(1)} A${r} ${r} 0 ${large} ${sweep} ${ex.toFixed(1)} ${ey.toFixed(1)}`;
-}
-
-function arrowHeadPoints(x: number, y: number, ux: number, uy: number, len = 6.5, halfW = 2.3): string {
-  const bx = x - ux * len;
-  const by = y - uy * len;
-  const px = -uy * halfW;
-  const py = ux * halfW;
-  return `${x.toFixed(1)},${y.toFixed(1)} ${(bx + px).toFixed(1)},${(by + py).toFixed(1)} ${(bx - px).toFixed(1)},${(by - py).toFixed(1)}`;
-}
-
-/**
- * Mounts the live interactive 3-DOF articulated robotic arm IK showcase inside `el`.
+ * Mounts the 3D 4-DOF robotic arm conveyor sorting cell inside `el`.
  */
 export function mountHeroMechanism(
   el: HTMLElement,
@@ -471,396 +745,556 @@ export function mountHeroMechanism(
   root.className = 'fx-hmech';
   root.setAttribute('aria-hidden', 'true');
 
-  // Top engineering strip
   const topBar = document.createElement('div');
   topBar.className = 'fx-hmech-bar';
   topBar.innerHTML = `
-    <span>KINEMATIC // 3-DOF ROBOT ARM · IK LOOP</span>
-    <span class="fx-hmech-live"><i class="fx-hmech-dot"></i>${reduceMotion ? 'STATIC DWG' : 'LIVE CAD'}</span>
+    <span>KINEMATIC // 3D 4-DOF SORTING CELL · IK</span>
+    <span class="fx-hmech-live"><i class="fx-hmech-dot"></i>${reduceMotion ? 'STATIC 3D' : 'LIVE 3D'}</span>
   `;
 
-  // Parametric SVG drawing canvas
-  const svg = svgEl('svg', {
-    viewBox: `0 0 ${VB_W} ${VB_H}`,
-    class: 'fx-hmech-svg',
-    fill: 'none',
-  });
+  const canvasWrap = document.createElement('div');
+  canvasWrap.className = 'fx-hmech-canvas-wrap';
+  const canvas = document.createElement('canvas');
+  canvas.className = 'fx-hmech-canvas';
+  canvasWrap.appendChild(canvas);
 
-  // Ground datum + 45° architectural/GB hatching
-  const groundGroup = svgEl('g');
-  groundGroup.appendChild(
-    svgEl('line', { x1: 18, y1: Y_GROUND, x2: 350, y2: Y_GROUND, stroke: 'var(--ink, #14161A)', 'stroke-width': 1.3 })
-  );
-  const hatchSegs: string[] = [];
-  for (let x = 20; x <= 344; x += 8) {
-    hatchSegs.push(`M${x} ${Y_GROUND}L${x - 6} ${Y_GROUND + 8}`);
-  }
-  groundGroup.appendChild(svgEl('path', { d: hatchSegs.join(''), class: 'ra-hatch' }));
-
-  // Vertical shoulder datum centerline & horizontal shoulder axis
-  groundGroup.append(
-    svgEl('line', { x1: X1, y1: 16, x2: X1, y2: Y_GROUND + 10, class: 'ra-axis' }),
-    svgEl('line', { x1: 30, y1: Y1, x2: 338, y2: Y1, class: 'ra-axis' }),
-  );
-
-  // Reachable workspace outer arc (Rmax = 182 around J1, cleanly within viewBox)
-  const reachArc = svgEl('path', {
-    d: describeArc(X1, Y1, R_MAX, -0.14, 0.78),
-    class: 'ra-reach',
-  });
-  const reachLbl = svgEl('text', {
-    x: (X1 + R_MAX * Math.cos(0.56) + 5).toFixed(1),
-    y: (Y1 - R_MAX * Math.sin(0.56) - 3).toFixed(1),
-    class: 'ra-lbl',
-  });
-  reachLbl.textContent = `Rmax ${L1 + L2}`;
-  groundGroup.append(reachArc, reachLbl);
-
-  // STA-A & STA-B precision datum fixtures
-  const buildStation = (worldX: number, code: string) => {
-    const sx = X1 + worldX;
-    const g = svgEl('g');
-    g.append(
-      svgEl('rect', { x: sx - 18, y: Y_GROUND - 9, width: 36, height: 9, class: 'ra-solid' }),
-      svgEl('line', { x1: sx - 12, y1: Y_GROUND - 9, x2: sx - 12, y2: Y_GROUND - 12, class: 'ra-thin' }),
-      svgEl('line', { x1: sx + 12, y1: Y_GROUND - 9, x2: sx + 12, y2: Y_GROUND - 12, class: 'ra-thin' }),
-      svgEl('line', { x1: sx, y1: Y_GROUND - 14, x2: sx, y2: Y_GROUND + 10, class: 'ra-axis' }),
-    );
-    const t = svgEl('text', { x: sx, y: Y_GROUND + 19, 'text-anchor': 'middle', class: 'ra-lbl' });
-    t.textContent = code;
-    g.appendChild(t);
-    return g;
-  };
-  groundGroup.append(buildStation(STA_A_X, 'STA-A'), buildStation(STA_B_X, 'STA-B'));
-
-  // Bolted flanged base pedestal (BASE // J0)
-  const baseGroup = svgEl('g');
-  baseGroup.append(
-    // Base flange
-    svgEl('rect', { x: X1 - 34, y: Y_GROUND - 9, width: 68, height: 9, class: 'ra-solid' }),
-    // Mounting bolt heads
-    svgEl('rect', { x: X1 - 28, y: Y_GROUND - 13, width: 7, height: 4, class: 'ra-solid' }),
-    svgEl('rect', { x: X1 + 21, y: Y_GROUND - 13, width: 7, height: 4, class: 'ra-solid' }),
-    // Tapered pedestal column up to J1
-    svgEl('path', {
-      d: `M${X1 - 20} ${Y_GROUND - 9} L${X1 - 15} ${Y1} L${X1 + 15} ${Y1} L${X1 + 20} ${Y_GROUND - 9} Z`,
-      class: 'ra-solid',
-    }),
-    svgEl('line', { x1: X1 - 17, y1: Y_GROUND - 18, x2: X1 + 17, y2: Y_GROUND - 18, class: 'ra-dim' }),
-  );
-  const baseLbl = svgEl('text', { x: X1, y: Y_GROUND + 19, 'text-anchor': 'middle', class: 'ra-lbl' });
-  baseLbl.textContent = 'BASE // J0';
-  baseGroup.appendChild(baseLbl);
-
-  // TCP locus trail + subtle velocity vector
-  const trailPath = svgEl('path', { d: '', class: 'ra-trail' });
-  const vecLine = svgEl('line', { class: 'ra-vec' });
-  const vecHead = svgEl('polygon', { class: 'ra-vec-head' });
-
-  // Angle annotation arcs at J1 & J2
-  const arcJ1 = svgEl('path', { d: '', class: 'ra-arc' });
-  const arcJ2 = svgEl('path', { d: '', class: 'ra-arc' });
-  const j1AngleLbl = svgEl('text', { class: 'ra-lbl-sig' });
-
-  // Upper Arm L1 (machined tapered link with 3 lightening holes + centerline)
-  const link1Group = svgEl('g');
-  link1Group.append(
-    svgEl('path', {
-      d: `M 0 -9.5 L ${L1} -6.8 A 6.8 6.8 0 0 1 ${L1} 6.8 L 0 9.5 A 9.5 9.5 0 0 1 0 -9.5 Z`,
-      class: 'ra-solid',
-    }),
-    svgEl('line', { x1: 12, y1: 0, x2: L1 - 12, y2: 0, class: 'ra-axis' }),
-    svgEl('circle', { cx: 28, cy: 0, r: 3.8, class: 'ra-thin' }),
-    svgEl('circle', { cx: 50, cy: 0, r: 3.3, class: 'ra-thin' }),
-    svgEl('circle', { cx: 71, cy: 0, r: 2.8, class: 'ra-thin' }),
-  );
-
-  // Forearm L2 (slender machined tapered link with lightening slot + centerline)
-  const link2Group = svgEl('g');
-  link2Group.append(
-    svgEl('path', {
-      d: `M 0 -6.5 L ${L2} -4.6 A 4.6 4.6 0 0 1 ${L2} 4.6 L 0 6.5 A 6.5 6.5 0 0 1 0 -6.5 Z`,
-      class: 'ra-solid',
-    }),
-    svgEl('line', { x1: 10, y1: 0, x2: L2 - 10, y2: 0, class: 'ra-axis' }),
-    svgEl('rect', { x: 24, y: -2.2, width: 40, height: 4.4, rx: 2.2, class: 'ra-thin' }),
-  );
-
-  // Concentric harmonic joint J1 (Shoulder)
-  const joint1Group = svgEl('g', { transform: `translate(${X1}, ${Y1})` });
-  joint1Group.append(
-    svgEl('circle', { cx: 0, cy: 0, r: 13.5, class: 'ra-solid' }),
-    svgEl('circle', { cx: 0, cy: 0, r: 10.2, class: 'ra-pitch' }),
-    svgEl('circle', { cx: 0, cy: 0, r: 6.2, class: 'ra-thin' }),
-    svgEl('circle', { cx: 0, cy: 0, r: 2.6, fill: 'var(--signal, #FF4F00)' }),
-  );
-
-  // Concentric joint J2 (Elbow)
-  const joint2Group = svgEl('g');
-  joint2Group.append(
-    svgEl('circle', { cx: 0, cy: 0, r: 9.5, class: 'ra-solid' }),
-    svgEl('circle', { cx: 0, cy: 0, r: 6.8, class: 'ra-pitch' }),
-    svgEl('circle', { cx: 0, cy: 0, r: 3.6, class: 'ra-thin' }),
-    svgEl('circle', { cx: 0, cy: 0, r: 1.8, fill: 'var(--ink, #14161A)' }),
-  );
-
-  // Wrist J3 + Animated 2-Finger Parallel Gripper (stays vertical downward)
-  const wristGroup = svgEl('g');
-  wristGroup.append(
-    svgEl('circle', { cx: 0, cy: 0, r: 6.2, class: 'ra-solid' }),
-    svgEl('circle', { cx: 0, cy: 0, r: 2.6, class: 'ra-thin' }),
-    // Actuator housing & parallel guide rail
-    svgEl('rect', { x: -5, y: 6, width: 10, height: 8, class: 'ra-solid' }),
-    svgEl('rect', { x: -13, y: 14, width: 26, height: 4, class: 'ra-solid' }),
-  );
-  const jawLeft = svgEl('path', {
-    d: 'M -3 0 L 0 0 L 0 12 L -2.5 12 L -2.5 3 L -3 3 Z',
-    class: 'ra-solid',
-  });
-  const jawRight = svgEl('path', {
-    d: 'M 0 0 L 3 0 L 3 3 L 2.5 3 L 2.5 12 L 0 12 Z',
-    class: 'ra-solid',
-  });
-  const tcpDot = svgEl('circle', { cx: 0, cy: L_TCP, r: 2.2, fill: 'var(--signal, #FF4F00)' });
-  wristGroup.append(jawLeft, jawRight, tcpDot);
-
-  // Workpiece block (16 × 13 mm chamfered mechanical billet with --signal datum)
-  const workpieceGroup = svgEl('g');
-  workpieceGroup.append(
-    svgEl('polygon', {
-      points: '-6,-6.5 6,-6.5 8,-4.5 8,6.5 -8,6.5 -8,-4.5',
-      class: 'ra-part-fill',
-    }),
-    svgEl('polygon', {
-      points: '-6,-6.5 6,-6.5 8,-4.5 8,6.5 -8,6.5 -8,-4.5',
-      class: 'ra-part',
-    }),
-    svgEl('line', { x1: -4, y1: 0, x2: 4, y2: 0, stroke: 'var(--signal, #FF4F00)', 'stroke-width': 0.9 }),
-    svgEl('line', { x1: 0, y1: -3.5, x2: 0, y2: 3.5, stroke: 'var(--signal, #FF4F00)', 'stroke-width': 0.9 }),
-  );
-
-  // Interactive hover target reticle `⌖`
-  const reticleGroup = svgEl('g', { opacity: '0' });
-  reticleGroup.append(
-    svgEl('circle', { cx: 0, cy: 0, r: 8, class: 'ra-reticle' }),
-    svgEl('line', { x1: -12, y1: 0, x2: -4, y2: 0, class: 'ra-reticle' }),
-    svgEl('line', { x1: 4, y1: 0, x2: 12, y2: 0, class: 'ra-reticle' }),
-    svgEl('line', { x1: 0, y1: -12, x2: 0, y2: -4, class: 'ra-reticle' }),
-    svgEl('line', { x1: 0, y1: 4, x2: 0, y2: 12, class: 'ra-reticle' }),
-  );
-
-  // Joint tags
-  const j1Tag = svgEl('text', { x: X1 - 24, y: Y1 - 14, class: 'ra-lbl' });
-  j1Tag.textContent = 'J1';
-  const j2Tag = svgEl('text', { class: 'ra-lbl' });
-  j2Tag.textContent = 'J2';
-
-  svg.append(
-    groundGroup,
-    trailPath,
-    baseGroup,
-    arcJ1,
-    arcJ2,
-    link1Group,
-    link2Group,
-    joint1Group,
-    joint2Group,
-    workpieceGroup,
-    wristGroup,
-    vecLine,
-    vecHead,
-    reticleGroup,
-    j1Tag,
-    j2Tag,
-    j1AngleLbl,
-  );
-
-  // Bottom tabular-nums telemetry readout
   const readout = document.createElement('div');
   readout.className = 'fx-hmech-readout';
   readout.innerHTML = `
-    <span>θ₁ <b data-ra-t1>+062.4°</b></span>
-    <span>θ₂ <b data-ra-t2>-084.2°</b></span>
-    <span>TCP <b data-ra-tcp>(128, +32)</b></span>
-    <span class="ra-state is-clamp" data-ra-jaw>CLAMP</span>
+    <span>J1 <b data-s-j1>-042°</b></span>
+    <span>J2 <b data-s-j2>+056°</b></span>
+    <span>J3 <b data-s-j3>-078°</b></span>
+    <span>TCP <b data-s-tcp>(+042,-28,+088)</b></span>
+    <span class="ra-state is-hot" data-s-st>SORT-B</span>
   `;
-  const t1El = readout.querySelector('[data-ra-t1]') as HTMLElement;
-  const t2El = readout.querySelector('[data-ra-t2]') as HTMLElement;
-  const tcpEl = readout.querySelector('[data-ra-tcp]') as HTMLElement;
-  const jawEl = readout.querySelector('[data-ra-jaw]') as HTMLElement;
+  const j1El = readout.querySelector('[data-s-j1]') as HTMLElement;
+  const j2El = readout.querySelector('[data-s-j2]') as HTMLElement;
+  const j3El = readout.querySelector('[data-s-j3]') as HTMLElement;
+  const tcpEl = readout.querySelector('[data-s-tcp]') as HTMLElement;
+  const stEl = readout.querySelector('[data-s-st]') as HTMLElement;
 
-  root.append(topBar, svg, readout);
+  root.append(topBar, canvasWrap, readout);
   el.appendChild(root);
 
-  // Runtime state
-  let destroyed = false;
-  let isVisible = true;
-  let rafId = 0;
-  let lastNow = performance.now();
-
-  let cycleU = 0.285; // Start right in the iconic mid-transfer showcase arc!
-  let scrollPhaseTarget = 0;
-  let scrollPhaseCurrent = 0;
-
-  let pointerHover = false;
-  let hoverBlend = 0;
-  let cursorTargetX = 132;
-  let cursorTargetY = 26;
-  let smoothTcpX = 132;
-  let smoothTcpY = 30;
-  let prevTcpX = 132;
-  let prevTcpY = 30;
-  const trailPts: Array<[number, number]> = [];
-
-  const renderState = (
-    tcpX: number,
-    tcpY: number,
-    jaw: number,
-    carrying: boolean,
-    blockStation: 'A' | 'B',
-    vx: number,
-    vy: number,
-    recordTrail: boolean
-  ) => {
-    const ik = solveArmIK(tcpX, tcpY);
-
-    // Position links (world angle +CCW maps to SVG rotate(-deg))
-    const deg1 = (ik.theta1Rad * 180) / Math.PI;
-    const deg2 = (ik.theta2Rad * 180) / Math.PI;
-    link1Group.setAttribute('transform', `translate(${X1}, ${Y1}) rotate(${(-deg1).toFixed(2)})`);
-    link2Group.setAttribute(
-      'transform',
-      `translate(${ik.j2x.toFixed(2)}, ${ik.j2y.toFixed(2)}) rotate(${(-(deg1 + deg2)).toFixed(2)})`
-    );
-    joint2Group.setAttribute('transform', `translate(${ik.j2x.toFixed(2)}, ${ik.j2y.toFixed(2)})`);
-    wristGroup.setAttribute('transform', `translate(${ik.j3x.toFixed(2)}, ${ik.j3y.toFixed(2)})`);
-
-    // Parallel gripper jaw opening: clamped = ±8.0 mm (hugs 16mm workpiece), open = ±12.4 mm
-    const jawHalf = 8.0 + jaw * 4.4;
-    jawLeft.setAttribute('transform', `translate(${(-jawHalf).toFixed(2)}, 18)`);
-    jawRight.setAttribute('transform', `translate(${jawHalf.toFixed(2)}, 18)`);
-
-    // Workpiece placement (either clamped inside gripper TCP or resting on STA-A / STA-B)
-    const blkX = carrying ? ik.tcpSvgX : X1 + (blockStation === 'A' ? STA_A_X : STA_B_X);
-    const blkY = carrying ? ik.tcpSvgY : Y1 - TCP_PICK_Y;
-    workpieceGroup.setAttribute('transform', `translate(${blkX.toFixed(2)}, ${blkY.toFixed(2)})`);
-
-    // Joint angle indicator arcs
-    arcJ1.setAttribute('d', describeArc(X1, Y1, 24, 0, ik.theta1Rad));
-    arcJ2.setAttribute('d', describeArc(ik.j2x, ik.j2y, 17, ik.theta1Rad, ik.theta1Rad + ik.theta2Rad));
-    const midA1 = ik.theta1Rad * 0.5;
-    j1AngleLbl.setAttribute('x', (X1 + 31 * Math.cos(midA1)).toFixed(1));
-    j1AngleLbl.setAttribute('y', (Y1 - 31 * Math.sin(midA1) + 3).toFixed(1));
-    j1AngleLbl.textContent = `${Math.round(deg1)}°`;
-    j2Tag.setAttribute('x', (ik.j2x - 4).toFixed(1));
-    j2Tag.setAttribute('y', (ik.j2y - 13).toFixed(1));
-
-    // TCP locus trail
-    if (recordTrail) {
-      const last = trailPts[trailPts.length - 1];
-      if (!last || Math.hypot(ik.tcpSvgX - last[0], ik.tcpSvgY - last[1]) > 2.2) {
-        trailPts.push([ik.tcpSvgX, ik.tcpSvgY]);
-        if (trailPts.length > 34) trailPts.shift();
-      }
-    }
-    if (trailPts.length > 1) {
-      trailPath.setAttribute(
-        'd',
-        trailPts.map((p, idx) => `${idx === 0 ? 'M' : 'L'}${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join('')
-      );
-    }
-
-    // Instantaneous TCP velocity vector arrow (subtle cyan FEA vector)
-    const speed = Math.hypot(vx, vy);
-    if (speed > 8) {
-      const ux = vx / speed;
-      const uy = -vy / speed; // SVG Y is inverted relative to world Y
-      const vLen = Math.min(28, speed * 0.19);
-      const x2 = ik.tcpSvgX + ux * vLen;
-      const y2 = ik.tcpSvgY + uy * vLen;
-      vecLine.setAttribute('x1', ik.tcpSvgX.toFixed(1));
-      vecLine.setAttribute('y1', ik.tcpSvgY.toFixed(1));
-      vecLine.setAttribute('x2', x2.toFixed(1));
-      vecLine.setAttribute('y2', y2.toFixed(1));
-      vecHead.setAttribute('points', arrowHeadPoints(x2, y2, ux, uy));
-      vecLine.style.display = '';
-      vecHead.style.display = '';
-    } else {
-      vecLine.style.display = 'none';
-      vecHead.style.display = 'none';
-    }
-
-    // Interactive cursor target reticle
-    reticleGroup.setAttribute('opacity', (hoverBlend * 0.92).toFixed(2));
-    if (hoverBlend > 0.02) {
-      const rx = X1 + cursorTargetX;
-      const ry = Y1 - cursorTargetY;
-      reticleGroup.setAttribute('transform', `translate(${rx.toFixed(1)}, ${ry.toFixed(1)})`);
-    }
-
-    // Live engineering telemetry
-    const s1 = deg1 >= 0 ? '+' : '-';
-    const s2 = deg2 >= 0 ? '+' : '-';
-    t1El.textContent = `${s1}${Math.abs(deg1).toFixed(1).padStart(5, '0')}°`;
-    t2El.textContent = `${s2}${Math.abs(deg2).toFixed(1).padStart(5, '0')}°`;
-    const sySign = ik.worldTcpY >= 0 ? '+' : '-';
-    tcpEl.textContent = `(${Math.round(ik.worldTcpX).toString().padStart(3, '0')},${sySign}${Math.abs(Math.round(ik.worldTcpY)).toString().padStart(2, '0')})`;
-
-    const isClamped = hoverBlend > 0.5 ? false : jaw < 0.45;
-    jawEl.textContent = hoverBlend > 0.5 ? 'TRACK' : isClamped ? 'CLAMP' : 'OPEN';
-    jawEl.classList.toggle('is-clamp', isClamped || hoverBlend > 0.5);
-  };
-
-  // Pre-seed graceful locus trail behind initial showcase posture (t = 0.285)
-  for (let i = 20; i >= 0; i--) {
-    const sample = sampleCycle(cycleU - i * 0.006);
-    const ik = solveArmIK(sample.tcpX, sample.tcpY);
-    trailPts.push([ik.tcpSvgX, ik.tcpSvgY]);
-  }
-  const initSample = sampleCycle(cycleU);
-  smoothTcpX = initSample.tcpX;
-  smoothTcpY = initSample.tcpY;
-  prevTcpX = initSample.tcpX;
-  prevTcpY = initSample.tcpY;
-  renderState(initSample.tcpX, initSample.tcpY, initSample.jaw, initSample.carrying, initSample.blockStation, 54, 18, false);
-
-  if (reduceMotion) {
+  const ctx = canvas.getContext('2d');
+  if (!ctx) {
     return {
-      setScrollPhase() {
-        // Static mid-transfer CAD drawing under prefers-reduced-motion
-      },
+      setScrollPhase() {},
       destroy() {
         el.innerHTML = '';
       },
     };
   }
 
-  // Direct pointer tracking over the arm canvas (el)
+  let palette = readPalette(el);
+  let destroyed = false;
+  let isVisible = true;
+  let rafId = 0;
+  let lastNow = performance.now();
+
+  // Start right in the showstopper high-arc Type-B sorting moment!
+  let simTime = CYCLE_SEC * 1.54;
+  let beltOffset = 0;
+  let scrollTiltTarget = 0;
+  let scrollTiltCurrent = 0;
+  let orbitAzTarget = 0;
+  let orbitAzCurrent = 0;
+  let orbitElTarget = 0;
+  let orbitElCurrent = 0;
+
+  let cssW = 420;
+  let cssH = 246;
+  const tcpTrail: Vec3[] = [];
+
+  const syncSize = () => {
+    const rect = canvasWrap.getBoundingClientRect();
+    const w = Math.max(220, Math.round(rect.width));
+    const h = Math.max(150, Math.round(rect.height));
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    cssW = w;
+    cssH = h;
+    if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
+      canvas.width = Math.round(w * dpr);
+      canvas.height = Math.round(h * dpr);
+    }
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  };
+
+  const renderFrame = (tSec: number, recordTrail: boolean) => {
+    if (cssW < 20 || cssH < 20) return;
+
+    const pal = palette;
+    const baseAz = -0.34 + orbitAzCurrent; // ~ -19.5° ± 9°
+    const baseEl = 0.49 + orbitElCurrent + scrollTiltCurrent; // ~ 28° ± 5°
+    const cam = makeCamera(baseAz, baseEl, 640, [2, -10, 44], cssW, cssH);
+
+    // Clear transparent so hero drafting paper shows cleanly
+    ctx.clearRect(0, 0, cssW, cssH);
+
+    // 1. 3D Floor Grid (Z = 0) & X/Y/Z Datum Triad
+    ctx.save();
+    ctx.lineWidth = 0.85;
+    ctx.strokeStyle = pal.rule;
+    for (let x = -168; x <= 168; x += 28) {
+      const a = project(cam, [x, -112, 0]);
+      const b = project(cam, [x, 84, 0]);
+      ctx.beginPath();
+      ctx.moveTo(a[0], a[1]);
+      ctx.lineTo(b[0], b[1]);
+      ctx.stroke();
+    }
+    for (let y = -112; y <= 84; y += 28) {
+      const a = project(cam, [-168, y, 0]);
+      const b = project(cam, [168, y, 0]);
+      ctx.beginPath();
+      ctx.moveTo(a[0], a[1]);
+      ctx.lineTo(b[0], b[1]);
+      ctx.stroke();
+    }
+
+    // X/Y/Z Datum Triad at front-right-clear corner (-118, -96, 0)
+    const tri0 = project(cam, [-118, -96, 0]);
+    const triX = project(cam, [-92, -96, 0]);
+    const triY = project(cam, [-118, -72, 0]);
+    const triZ = project(cam, [-118, -96, 22]);
+    ctx.lineWidth = 1.25;
+    const drawAxis = (end: [number, number, number], col: string, lbl: string) => {
+      ctx.strokeStyle = col;
+      ctx.fillStyle = col;
+      ctx.beginPath();
+      ctx.moveTo(tri0[0], tri0[1]);
+      ctx.lineTo(end[0], end[1]);
+      ctx.stroke();
+      ctx.font = '700 8px "JetBrains Mono", monospace';
+      ctx.fillText(lbl, end[0] + 3, end[1] + 2);
+    };
+    drawAxis(triX, pal.signal, 'X');
+    drawAxis(triY, pal.fea2, 'Y');
+    drawAxis(triZ, pal.ink, 'Z');
+
+    // Robot radial workspace circle on floor (r = 115 around ARM_X, ARM_Y)
+    ctx.setLineDash([4, 4]);
+    ctx.strokeStyle = rgbStr(pal.ink2Rgb, 0.36);
+    ctx.lineWidth = 0.9;
+    ctx.beginPath();
+    for (let i = 0; i <= 40; i++) {
+      const a = (i / 40) * Math.PI * 2;
+      const p = project(cam, [ARM_X + Math.cos(a) * 116, ARM_Y + Math.sin(a) * 116, 0.3]);
+      if (i === 0) ctx.moveTo(p[0], p[1]);
+      else ctx.lineTo(p[0], p[1]);
+    }
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.restore();
+
+    // Evaluate cell kinematics
+    const cell = evaluateCell(tSec);
+    const ik = solveArmIK3D(cell.tcp);
+
+    if (recordTrail) {
+      if (cell.recordTrail) {
+        const last = tcpTrail[tcpTrail.length - 1];
+        if (!last || Math.hypot(ik.tcp[0] - last[0], ik.tcp[1] - last[1], ik.tcp[2] - last[2]) > 3) {
+          tcpTrail.push([...ik.tcp]);
+          if (tcpTrail.length > 28) tcpTrail.shift();
+        }
+      } else if (tcpTrail.length > 0) {
+        tcpTrail.shift();
+      }
+    }
+
+    // 2. Soft Projected Floor Shadows (Z = 0.2)
+    ctx.save();
+    ctx.fillStyle = pal.isDark ? 'rgba(0,0,0,0.34)' : 'rgba(20,22,26,0.085)';
+    const drawShadowQuad = (pts: Vec3[]) => {
+      ctx.beginPath();
+      pts.forEach((p, idx) => {
+        const s = project(cam, [p[0] + 6, p[1] + 6, 0.2]);
+        if (idx === 0) ctx.moveTo(s[0], s[1]);
+        else ctx.lineTo(s[0], s[1]);
+      });
+      ctx.closePath();
+      ctx.fill();
+    };
+    drawShadowQuad([
+      [BELT_X0, BELT_Y - BELT_HALF_W, 0],
+      [BELT_X1, BELT_Y - BELT_HALF_W, 0],
+      [BELT_X1, BELT_Y + BELT_HALF_W, 0],
+      [BELT_X0, BELT_Y + BELT_HALF_W, 0],
+    ]);
+    // Bin shadows
+    for (const bin of [BIN_A, BIN_B]) {
+      drawShadowQuad([
+        [bin[0] - 28, bin[1] - 24, 0],
+        [bin[0] + 28, bin[1] - 24, 0],
+        [bin[0] + 28, bin[1] + 24, 0],
+        [bin[0] - 28, bin[1] + 24, 0],
+      ]);
+    }
+    // Arm shadow ribbon on floor
+    ctx.strokeStyle = pal.isDark ? 'rgba(0,0,0,0.42)' : 'rgba(20,22,26,0.11)';
+    ctx.lineWidth = 7;
+    ctx.lineCap = 'round';
+    const sh0 = project(cam, [ARM_X + 6, ARM_Y + 6, 0.3]);
+    const sh1 = project(cam, [ik.elbow[0] + 8, ik.elbow[1] + 8, 0.3]);
+    const sh2 = project(cam, [ik.wrist[0] + 8, ik.wrist[1] + 8, 0.3]);
+    ctx.beginPath();
+    ctx.moveTo(sh0[0], sh0[1]);
+    ctx.lineTo(sh1[0], sh1[1]);
+    ctx.lineTo(sh2[0], sh2[1]);
+    ctx.stroke();
+    ctx.restore();
+
+    // 3. Build 3D CAD Geometry Faces
+    const faces: Face3D[] = [];
+
+    // Material tones derived strictly from CSS vars
+    const bodyBase = pal.isDark ? mixRgb(pal.paperRgb, [66, 108, 150], 0.52) : mixRgb(pal.paperRgb, [224, 218, 206], 0.55);
+    const bodyDark = pal.isDark ? mixRgb(pal.paperRgb, [28, 48, 72], 0.65) : mixRgb(pal.paperRgb, [175, 168, 154], 0.62);
+    const bodyLight = pal.isDark ? mixRgb(pal.paperRgb, [112, 158, 202], 0.55) : [253, 251, 247] as RGB;
+
+    const steelBase = pal.isDark ? mixRgb(pal.paperRgb, [92, 128, 164], 0.58) : mixRgb(pal.paperRgb, [160, 158, 152], 0.55);
+    const steelDark = pal.isDark ? mixRgb(pal.paperRgb, [42, 62, 86], 0.7) : mixRgb(pal.paperRgb, [110, 112, 118], 0.65);
+    const steelLight = pal.isDark ? mixRgb(pal.paperRgb, [145, 178, 210], 0.62) : mixRgb(pal.paperRgb, [214, 212, 206], 0.72);
+
+    const beltBase = pal.isDark ? mixRgb(pal.paperRgb, [26, 40, 58], 0.75) : mixRgb(pal.paperRgb, [78, 82, 90], 0.38);
+    const beltDark = pal.isDark ? [10, 17, 26] as RGB : mixRgb(pal.paperRgb, [56, 60, 68], 0.55);
+    const beltLight = pal.isDark ? mixRgb(pal.paperRgb, [54, 78, 106], 0.6) : mixRgb(pal.paperRgb, [120, 124, 130], 0.35);
+
+    const sigBase = pal.signalRgb;
+    const sigDark = mixRgb(pal.signalRgb, [85, 22, 0], 0.48);
+    const sigLight = mixRgb(pal.signalRgb, [255, 214, 185], 0.45);
+
+    const strokeInk = pal.ink;
+
+    // 3A. Two 3D Sorting Bins (BIN-A steel-type left, BIN-B orange-type right)
+    const pushBin = (pos: Vec3, type: 'A' | 'B', flash: number) => {
+      const [bx, by] = pos;
+      const bw = 54;
+      const bd = 44;
+      const bh = 22;
+      const wt = 3.5;
+      const bBase = flash > 0.05 ? mixRgb(bodyBase, sigBase, flash * 0.45) : bodyBase;
+      const bStroke = flash > 0.15 ? pal.signal : strokeInk;
+      // Floor tray
+      pushBox(faces, bx, by, 2.5, bw, bd, 5, 0, steelBase, steelDark, steelLight, bStroke, pal.isDark, 0.9);
+      // 4 Walls
+      pushBox(faces, bx, by + bd * 0.5 - wt * 0.5, bh * 0.5, bw, wt, bh, 0, bBase, bodyDark, bodyLight, bStroke, pal.isDark, 0.95);
+      pushBox(faces, bx, by - bd * 0.5 + wt * 0.5, bh * 0.5, bw, wt, bh, 0, bBase, bodyDark, bodyLight, bStroke, pal.isDark, 0.95);
+      pushBox(faces, bx - bw * 0.5 + wt * 0.5, by, bh * 0.5, wt, bd - wt * 2, bh, 0, bBase, bodyDark, bodyLight, bStroke, pal.isDark, 0.95);
+      pushBox(faces, bx + bw * 0.5 - wt * 0.5, by, bh * 0.5, wt, bd - wt * 2, bh, 0, bBase, bodyDark, bodyLight, bStroke, pal.isDark, 0.95);
+      // Front color-coded badge plate (steel for BIN-A, signal-orange for BIN-B)
+      const tagCol = type === 'B' ? sigBase : steelBase;
+      const tagDark = type === 'B' ? sigDark : steelDark;
+      const tagLight = type === 'B' ? sigLight : steelLight;
+      pushBox(faces, bx, by - bd * 0.5 - 0.8, 11, 22, 1.5, 6, 0, tagCol, tagDark, tagLight, bStroke, pal.isDark, 0.8, -0.5);
+      // Already-sorted sample part resting neatly inside corner of bin
+      if (type === 'A') {
+        pushBox(faces, bx - 12, by + 6, 11.5, 13, 13, 12, 0.18, steelBase, steelDark, steelLight, strokeInk, pal.isDark, 0.85, -1);
+      } else {
+        pushCylinder(faces, bx + 12, by + 6, 12, 6.8, 13, [0, 0, 1], 10, sigBase, sigDark, sigLight, strokeInk, pal.isDark, 0.85, -1);
+      }
+    };
+    pushBin(BIN_A, 'A', cell.binAFlash);
+    pushBin(BIN_B, 'B', cell.binBFlash);
+
+    // 3B. Motorized 3D Conveyor Belt + Rollers + Support Legs + Guide Rails
+    const beltLen = BELT_X1 - BELT_X0;
+    const beltCx = (BELT_X0 + BELT_X1) * 0.5;
+    // 4 Support legs
+    for (const lx of [BELT_X0 + 24, BELT_X1 - 24]) {
+      for (const ly of [BELT_Y - BELT_HALF_W + 4, BELT_Y + BELT_HALF_W - 4]) {
+        pushBox(faces, lx, ly, 8.5, 7, 6, 17, 0, steelBase, steelDark, steelLight, strokeInk, pal.isDark, 0.85);
+      }
+    }
+    // Main conveyor bed & side frame
+    pushBox(faces, beltCx, BELT_Y, BELT_Z - 4.5, beltLen, BELT_HALF_W * 2, 9, 0, beltBase, beltDark, beltLight, strokeInk, pal.isDark, 1.0);
+    // Front & back guide rails
+    pushBox(faces, beltCx, BELT_Y + BELT_HALF_W + 1.6, BELT_Z + 0.5, beltLen - 8, 3, 5, 0, bodyBase, bodyDark, bodyLight, strokeInk, pal.isDark, 0.85);
+    pushBox(faces, beltCx, BELT_Y - BELT_HALF_W - 1.6, BELT_Z + 0.5, beltLen - 8, 3, 5, 0, bodyBase, bodyDark, bodyLight, strokeInk, pal.isDark, 0.85);
+    // End rollers
+    pushCylinder(faces, BELT_X0 - 2, BELT_Y, BELT_Z - 4.5, 5.2, BELT_HALF_W * 2 + 2, [0, 1, 0], 10, steelBase, steelDark, steelLight, strokeInk, pal.isDark, 0.85);
+    pushCylinder(faces, BELT_X1 + 2, BELT_Y, BELT_Z - 4.5, 5.2, BELT_HALF_W * 2 + 2, [0, 1, 0], 10, steelBase, steelDark, steelLight, strokeInk, pal.isDark, 0.85);
+
+    // Pneumatic pick-zone stopper finger
+    if (cell.stopperUp > 0.02) {
+      pushBox(faces, PICK_X + 12, BELT_Y, BELT_Z + cell.stopperUp * 4.5, 2.5, 16, 9 * cell.stopperUp, 0, sigBase, sigDark, sigLight, strokeInk, pal.isDark, 0.85, -1);
+    }
+
+    // 3C. Overhead Vision Laser Scanner Arch (`SCAN` at X = -72)
+    pushBox(faces, SCAN_X, BELT_Y + BELT_HALF_W + 4, 52, 7, 6, 58, 0, steelBase, steelDark, steelLight, strokeInk, pal.isDark, 0.9);
+    pushBox(faces, SCAN_X, BELT_Y - BELT_HALF_W - 4, 52, 7, 6, 58, 0, steelBase, steelDark, steelLight, strokeInk, pal.isDark, 0.9);
+    pushBox(faces, SCAN_X, BELT_Y, 80, 12, BELT_HALF_W * 2 + 16, 9, 0, bodyBase, bodyDark, bodyLight, strokeInk, pal.isDark, 1.0);
+    // Laser sensor lens strip under bridge
+    const lensCol = cell.scanIntensity > 0.05 ? (cell.scanPartType === 'B' ? sigBase : pal.fea2Rgb) : steelDark;
+    pushBox(faces, SCAN_X, BELT_Y, 74.5, 5, BELT_HALF_W * 1.4, 2.2, 0, lensCol, sigDark, sigLight, strokeInk, pal.isDark, 0.75);
+
+    // 3D. Active & Incoming 3D Workpieces
+    for (const wp of cell.workpieces) {
+      if (wp.type === 'A') {
+        // Type A: Machined chamfered steel block
+        pushBox(faces, wp.pos[0], wp.pos[1], wp.pos[2], 15, 15, 14, wp.yaw, steelBase, steelDark, steelLight, strokeInk, pal.isDark, 1.15, -2.5);
+        // Subtle top datum recess cap
+        pushBox(faces, wp.pos[0], wp.pos[1], wp.pos[2] + 7.4, 8, 8, 1.2, wp.yaw, bodyLight, bodyBase, bodyLight, strokeInk, pal.isDark, 0.7, -3);
+      } else {
+        // Type B: Signal-orange accented machined cylinder
+        pushCylinder(faces, wp.pos[0], wp.pos[1], wp.pos[2], 8.2, 15, [0, 0, 1], 10, sigBase, sigDark, sigLight, strokeInk, pal.isDark, 1.1, -2.5);
+      }
+    }
+
+    // 3E. True 3D 4-DOF Articulated Robotic Arm (`BASE` -> `J1` -> `J2` -> `L1` -> `J3` -> `L2` -> `J4` -> Gripper)
+    // Bolted octagonal pedestal base
+    pushCylinder(faces, ARM_X, ARM_Y, 5, 32, 10, [0, 0, 1], 8, steelBase, steelDark, steelLight, strokeInk, pal.isDark, 1.05);
+    pushCylinder(faces, ARM_X, ARM_Y, 17, 23, 14, [0, 0, 1], 8, bodyBase, bodyDark, bodyLight, strokeInk, pal.isDark, 1.0);
+    // Rotating waist harmonic ring & turret (J1)
+    pushCylinder(faces, ARM_X, ARM_Y, 27, 20, 6, [0, 0, 1], 10, sigBase, sigDark, sigLight, strokeInk, pal.isDark, 0.9);
+    pushBox(faces, ARM_X, ARM_Y, 40, 24, 22, 22, ik.j1Yaw, bodyBase, bodyDark, bodyLight, strokeInk, pal.isDark, 1.05);
+
+    // Shoulder joint J2 drum (axis perpendicular to arm vertical plane)
+    const sideAxis: Vec3 = [-Math.sin(ik.j1Yaw), Math.cos(ik.j1Yaw), 0];
+    pushCylinder(faces, ik.shoulder[0], ik.shoulder[1], ik.shoulder[2], 12.5, 28, sideAxis, 10, sigBase, sigDark, sigLight, strokeInk, pal.isDark, 0.95, -1);
+
+    // Upper Arm L1 tapered 3D beam
+    pushArmBeam(faces, ik.shoulder, ik.elbow, ik.j1Yaw, 15, 17, 12, 13, bodyBase, bodyDark, bodyLight, strokeInk, pal.isDark, -1.5);
+
+    // Elbow joint J3 drum
+    pushCylinder(faces, ik.elbow[0], ik.elbow[1], ik.elbow[2], 9.8, 22, sideAxis, 10, sigBase, sigDark, sigLight, strokeInk, pal.isDark, 0.95, -2);
+
+    // Forearm L2 tapered 3D beam
+    pushArmBeam(faces, ik.elbow, ik.wrist, ik.j1Yaw, 11, 12, 8.5, 9, bodyBase, bodyDark, bodyLight, strokeInk, pal.isDark, -2.5);
+
+    // Wrist J4 housing + vertical actuator + parallel gripper bar + 2 animated 3D jaws
+    pushCylinder(faces, ik.wrist[0], ik.wrist[1], ik.wrist[2], 6.5, 14, sideAxis, 8, steelBase, steelDark, steelLight, strokeInk, pal.isDark, 0.95, -3);
+    pushBox(faces, ik.wrist[0], ik.wrist[1], ik.wrist[2] - 8, 10, 10, 10, ik.j1Yaw, steelBase, steelDark, steelLight, strokeInk, pal.isDark, 0.95, -3);
+    pushBox(faces, ik.wrist[0], ik.wrist[1], ik.wrist[2] - 14.5, 26, 8, 4, ik.j1Yaw, bodyBase, bodyDark, bodyLight, strokeInk, pal.isDark, 0.95, -3);
+
+    const jawSpread = 9.2 + cell.jaw * 4.6;
+    const cYaw = Math.cos(ik.j1Yaw);
+    const sYaw = Math.sin(ik.j1Yaw);
+    for (const dir of [-1, 1]) {
+      const jx = ik.wrist[0] + dir * jawSpread * cYaw;
+      const jy = ik.wrist[1] + dir * jawSpread * sYaw;
+      pushBox(faces, jx, jy, ik.wrist[2] - 23, 3.2, 6, 13, ik.j1Yaw, steelBase, steelDark, steelLight, strokeInk, pal.isDark, 0.95, -3.5);
+    }
+
+    // 4. Painter's Depth Sort + Backface Culling + Render All 3D CAD Faces
+    interface SortedFace {
+      screenPts: [number, number][];
+      depth: number;
+      face: Face3D;
+    }
+    const drawList: SortedFace[] = [];
+
+    for (const face of faces) {
+      const p0 = face.pts[0];
+      const p1 = face.pts[1];
+      const p2 = face.pts[2];
+      if (!face.noCull) {
+        const n = cross(sub(p1, p0), sub(p2, p0));
+        const toCam = sub(cam.eye, p0);
+        if (dot(n, toCam) <= 0) continue;
+      }
+
+      let depthSum = 0;
+      const screenPts: [number, number][] = [];
+      for (const p of face.pts) {
+        const [sx, sy, d] = project(cam, p);
+        screenPts.push([sx, sy]);
+        depthSum += d;
+      }
+      drawList.push({
+        screenPts,
+        depth: depthSum / face.pts.length + (face.depthBias ?? 0),
+        face,
+      });
+    }
+
+    drawList.sort((a, b) => b.depth - a.depth);
+
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
+    for (const item of drawList) {
+      const { screenPts, face } = item;
+      ctx.beginPath();
+      ctx.moveTo(screenPts[0][0], screenPts[0][1]);
+      for (let i = 1; i < screenPts.length; i++) {
+        ctx.lineTo(screenPts[i][0], screenPts[i][1]);
+      }
+      ctx.closePath();
+      ctx.fillStyle = face.fill;
+      ctx.fill();
+      if (face.stroke) {
+        ctx.strokeStyle = face.stroke;
+        ctx.lineWidth = face.lineWidth ?? 1;
+        ctx.stroke();
+      }
+    }
+
+    // 5. Crisp Conveyor Moving Belt Slats + Pick-Zone Target Overlay (drawn cleanly on top of belt surface)
+    ctx.save();
+    ctx.strokeStyle = pal.isDark ? 'rgba(216,226,236,0.22)' : 'rgba(20,22,26,0.22)';
+    ctx.lineWidth = 1;
+    const slatStep = 22;
+    const slatPhase = ((beltOffset % slatStep) + slatStep) % slatStep;
+    for (let sx = BELT_X0 + slatPhase; sx < BELT_X1 - 4; sx += slatStep) {
+      const a = project(cam, [sx, BELT_Y - BELT_HALF_W + 2, BELT_Z + 0.2]);
+      const b = project(cam, [sx, BELT_Y + BELT_HALF_W - 2, BELT_Z + 0.2]);
+      ctx.beginPath();
+      ctx.moveTo(a[0], a[1]);
+      ctx.lineTo(b[0], b[1]);
+      ctx.stroke();
+    }
+    // Orange pick-zone target rectangle on conveyor
+    ctx.strokeStyle = pal.signal;
+    ctx.lineWidth = 1.1;
+    ctx.setLineDash([4, 3]);
+    const pz = [
+      project(cam, [PICK_X - 13, BELT_Y - 12, BELT_Z + 0.3]),
+      project(cam, [PICK_X + 13, BELT_Y - 12, BELT_Z + 0.3]),
+      project(cam, [PICK_X + 13, BELT_Y + 12, BELT_Z + 0.3]),
+      project(cam, [PICK_X - 13, BELT_Y + 12, BELT_Z + 0.3]),
+    ];
+    ctx.beginPath();
+    ctx.moveTo(pz[0][0], pz[0][1]);
+    ctx.lineTo(pz[1][0], pz[1][1]);
+    ctx.lineTo(pz[2][0], pz[2][1]);
+    ctx.lineTo(pz[3][0], pz[3][1]);
+    ctx.closePath();
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.restore();
+
+    // 6. Optical Laser Scan Curtain (illuminates when part passes under SCAN arch)
+    if (cell.scanIntensity > 0.04) {
+      const scanRgb = cell.scanPartType === 'B' ? pal.signalRgb : pal.fea2Rgb;
+      const topL = project(cam, [SCAN_X, BELT_Y - 13, 73]);
+      const topR = project(cam, [SCAN_X, BELT_Y + 13, 73]);
+      const botR = project(cam, [SCAN_X, BELT_Y + 16, BELT_Z + 1]);
+      const botL = project(cam, [SCAN_X, BELT_Y - 16, BELT_Z + 1]);
+      ctx.save();
+      ctx.fillStyle = rgbStr(scanRgb, 0.22 * cell.scanIntensity);
+      ctx.beginPath();
+      ctx.moveTo(topL[0], topL[1]);
+      ctx.lineTo(topR[0], topR[1]);
+      ctx.lineTo(botR[0], botR[1]);
+      ctx.lineTo(botL[0], botL[1]);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = rgbStr(scanRgb, 0.85 * cell.scanIntensity);
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(botL[0], botL[1]);
+      ctx.lineTo(botR[0], botR[1]);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // 7. Glowing 3D TCP Trajectory Trail in 3D Space
+    if (tcpTrail.length > 1) {
+      ctx.save();
+      ctx.lineCap = 'round';
+      for (let i = 1; i < tcpTrail.length; i++) {
+        const alpha = (i / tcpTrail.length) * 0.85;
+        const a = project(cam, tcpTrail[i - 1]);
+        const b = project(cam, tcpTrail[i]);
+        ctx.strokeStyle = rgbStr(pal.signalRgb, alpha);
+        ctx.lineWidth = 1.2 + (i / tcpTrail.length) * 1.3;
+        ctx.beginPath();
+        ctx.moveTo(a[0], a[1]);
+        ctx.lineTo(b[0], b[1]);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    // 8. Crisp 3D CAD Engineering Callout Labels (`SCAN`, `BIN-A`, `BIN-B`, `PICK`)
+    ctx.save();
+    ctx.font = '700 8.5px "JetBrains Mono", monospace';
+    ctx.textAlign = 'center';
+    const labelAt = (p: Vec3, txt: string, col: string) => {
+      const s = project(cam, p);
+      ctx.fillStyle = col;
+      ctx.fillText(txt, s[0], s[1]);
+    };
+    labelAt([SCAN_X, BELT_Y, 97], 'SCAN', cell.scanIntensity > 0.1 ? pal.signalText : pal.ink2);
+    labelAt([BIN_A[0] - 4, BIN_A[1] + 28, 28], 'BIN-A', cell.binAFlash > 0.15 ? pal.signalText : pal.ink2);
+    labelAt([BIN_B[0] + 4, BIN_B[1] + 28, 28], 'BIN-B', cell.binBFlash > 0.15 ? pal.signalText : pal.ink2);
+    labelAt([PICK_X, BELT_Y - 34, 8], 'PICK', cell.stateLabel === 'PICK' ? pal.signalText : pal.ink2);
+    ctx.restore();
+
+    // 9. Update Bottom Telemetry Strip
+    const d1 = Math.round((ik.j1Yaw * 180) / Math.PI);
+    const d2 = Math.round((ik.j2Pitch * 180) / Math.PI);
+    const d3 = Math.round((ik.j3Elbow * 180) / Math.PI);
+    const fmtAng = (n: number) => `${n >= 0 ? '+' : '-'}${String(Math.abs(n)).padStart(3, '0')}°`;
+    const fmtCoord = (n: number) => `${n >= 0 ? '+' : '-'}${String(Math.abs(Math.round(n))).padStart(3, '0')}`;
+
+    j1El.textContent = fmtAng(d1);
+    j2El.textContent = fmtAng(d2);
+    j3El.textContent = fmtAng(d3);
+    tcpEl.textContent = `(${fmtCoord(ik.tcp[0])},${fmtCoord(ik.tcp[1])},${fmtCoord(ik.tcp[2])})`;
+    stEl.textContent = cell.stateLabel;
+    stEl.classList.toggle('is-hot', cell.stateLabel !== 'CONVEY');
+  };
+
+  syncSize();
+
+  // Pre-seed glowing 3D TCP trail for initial / reduced-motion showcase frame
+  for (let i = 16; i >= 0; i--) {
+    const sample = evaluateCell(simTime - i * 0.055);
+    if (sample.recordTrail) {
+      const ik = solveArmIK3D(sample.tcp);
+      tcpTrail.push([...ik.tcp]);
+    }
+  }
+  renderFrame(simTime, false);
+
+  const resizeObserver = new ResizeObserver(() => {
+    syncSize();
+    renderFrame(simTime, false);
+  });
+  resizeObserver.observe(canvasWrap);
+
+  const themeObserver = new MutationObserver(() => {
+    palette = readPalette(el);
+    renderFrame(simTime, false);
+  });
+  themeObserver.observe(document.documentElement, {
+    attributes: true,
+    attributeFilter: ['data-theme', 'class', 'style'],
+  });
+  const onThemeEvent = () => {
+    palette = readPalette(el);
+    renderFrame(simTime, false);
+  };
+  window.addEventListener('tmc:themechange', onThemeEvent);
+
+  if (reduceMotion) {
+    return {
+      setScrollPhase() {},
+      destroy() {
+        resizeObserver.disconnect();
+        themeObserver.disconnect();
+        window.removeEventListener('tmc:themechange', onThemeEvent);
+        el.innerHTML = '';
+      },
+    };
+  }
+
+  // Subtle 3D orbit parallax when moving pointer over `el` (±9° azimuth, ±5° elevation)
   const onPointerMove = (ev: PointerEvent) => {
     if (ev.pointerType === 'touch') return;
-    const rect = svg.getBoundingClientRect();
+    const rect = canvasWrap.getBoundingClientRect();
     if (rect.width <= 0 || rect.height <= 0) return;
-    const svgX = ((ev.clientX - rect.left) / rect.width) * VB_W;
-    const svgY = ((ev.clientY - rect.top) / rect.height) * VB_H;
-
-    // Convert to world coordinates and clamp neatly inside safe workspace envelope
-    let wx = Math.max(36, Math.min(206, svgX - X1));
-    let wy = Math.max(TCP_PICK_Y, Math.min(68, Y1 - svgY));
-    const wristDist = Math.hypot(wx, wy + L_TCP);
-    if (wristDist > R_MAX - 4) {
-      const s = (R_MAX - 4) / wristDist;
-      wx *= s;
-      wy = (wy + L_TCP) * s - L_TCP;
-    }
-    cursorTargetX = wx;
-    cursorTargetY = Math.max(TCP_PICK_Y, wy);
-    pointerHover = true;
+    const nx = (ev.clientX - rect.left) / rect.width - 0.5;
+    const ny = (ev.clientY - rect.top) / rect.height - 0.5;
+    orbitAzTarget = Math.max(-0.5, Math.min(0.5, nx)) * ((18 * Math.PI) / 180);
+    orbitElTarget = Math.max(-0.5, Math.min(0.5, -ny)) * ((10 * Math.PI) / 180);
   };
-
   const onPointerLeave = () => {
-    pointerHover = false;
+    orbitAzTarget = 0;
+    orbitElTarget = 0;
   };
-
   el.addEventListener('pointermove', onPointerMove, { passive: true });
   el.addEventListener('pointerleave', onPointerLeave, { passive: true });
 
@@ -870,35 +1304,16 @@ export function mountHeroMechanism(
     const dt = Math.min(0.05, Math.max(0.001, (now - lastNow) / 1000));
     lastNow = now;
 
-    // Advance autonomous pick-and-place phase + smooth scroll modulation
-    const damp = 1 - Math.exp(-7.5 * dt);
-    scrollPhaseCurrent += (scrollPhaseTarget - scrollPhaseCurrent) * damp;
-    cycleU = (cycleU + dt / CYCLE_SEC) % 1;
+    simTime += dt;
+    // Belt slats match physical workpiece convey velocity (118mm / 1.51s ≈ 78 mm/s)
+    beltOffset += dt * 78;
 
-    const auto = sampleCycle(cycleU + scrollPhaseCurrent);
+    const damp = 1 - Math.exp(-7 * dt);
+    orbitAzCurrent += (orbitAzTarget - orbitAzCurrent) * damp;
+    orbitElCurrent += (orbitElTarget - orbitElCurrent) * damp;
+    scrollTiltCurrent += (scrollTiltTarget - scrollTiltCurrent) * damp;
 
-    // Smooth blend between autonomous pick-and-place and interactive cursor tracking
-    const hoverTarget = pointerHover ? 1 : 0;
-    hoverBlend += (hoverTarget - hoverBlend) * (1 - Math.exp(-6.5 * dt));
-    if (Math.abs(hoverBlend - hoverTarget) < 0.004) hoverBlend = hoverTarget;
-
-    const desiredX = lerp(auto.tcpX, cursorTargetX, hoverBlend);
-    const desiredY = lerp(auto.tcpY, cursorTargetY, hoverBlend);
-
-    // Servo-damped TCP tracking
-    const trackDamp = hoverBlend > 0.02 ? 1 - Math.exp(-11 * dt) : 1;
-    smoothTcpX += (desiredX - smoothTcpX) * trackDamp;
-    smoothTcpY += (desiredY - smoothTcpY) * trackDamp;
-
-    const vx = (smoothTcpX - prevTcpX) / dt;
-    const vy = (smoothTcpY - prevTcpY) / dt;
-    prevTcpX = smoothTcpX;
-    prevTcpY = smoothTcpY;
-
-    const jaw = hoverBlend > 0.45 ? 0.65 : auto.jaw;
-    const carrying = hoverBlend > 0.45 ? false : auto.carrying;
-
-    renderState(smoothTcpX, smoothTcpY, jaw, carrying, auto.blockStation, vx, vy, true);
+    renderFrame(simTime, true);
     rafId = requestAnimationFrame(tick);
   };
 
@@ -908,7 +1323,6 @@ export function mountHeroMechanism(
       rafId = requestAnimationFrame(tick);
     }
   };
-
   const stopLoop = () => {
     if (rafId) {
       cancelAnimationFrame(rafId);
@@ -937,13 +1351,17 @@ export function mountHeroMechanism(
   return {
     setScrollPhase(p: number) {
       if (!Number.isFinite(p)) return;
-      scrollPhaseTarget = p * 0.45;
+      // Subtle 3D camera elevation tilt on hero scroll (±6°)
+      scrollTiltTarget = Math.max(-0.12, Math.min(0.14, p * 0.14));
     },
     destroy() {
       if (destroyed) return;
       destroyed = true;
       stopLoop();
       visObserver.disconnect();
+      resizeObserver.disconnect();
+      themeObserver.disconnect();
+      window.removeEventListener('tmc:themechange', onThemeEvent);
       document.removeEventListener('visibilitychange', onVisibilityChange);
       el.removeEventListener('pointermove', onPointerMove);
       el.removeEventListener('pointerleave', onPointerLeave);
