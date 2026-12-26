@@ -23,12 +23,13 @@ Theme reactivity is automatic: `model-exploder.ts` watches `document.documentEle
 
 ---
 
-## 1. `src/fx/hero-mechanism.ts` — Live Interactive CAD Kinematic Mechanism
+## 1. `src/fx/hero-mechanism.ts` — Live Interactive 3-DOF Articulated Robotic Arm (IK Loop)
 
-Parametric involute pinion-driven crank-slider linkage (`z₁ = 12`, `z₂ = 20`, `i = 1.67`, `R = 25 mm`, `L = 132 mm`) drawn in live GB/T technical linework with closed midpoint coupler-curve locus, trailing comet arc, instantaneous velocity vectors (`vA`, `vB`), 45° hatched guideway, live stroke dimension, and `θ / s / v / ω` micro-telemetry.
+Planar 3-DOF articulated robotic arm (`BASE // J0` bolted flanged pedestal on 45° hatched ground datum, `J1` shoulder harmonic drive, tapered machined upper arm `L₁ = 98` with lightening holes, `J2` elbow, slender forearm `L₂ = 90`, `J3` vertical wrist + animated 2-finger parallel gripper) solved via exact analytical 2-link elbow-up Inverse Kinematics:
 
-- **Interactive**: Cursor movement across `interactionRoot` modulates crank phase and speed with servo damping; `setScrollPhase(p)` couples rotation to scroll progress.
-- **Performance & A11y**: Zero external deps; pauses `rAF` when offscreen or hidden; renders a sharp static showcase frame (0 `rAF`) under `prefers-reduced-motion: reduce`.
+- **Autonomous Pick-and-Place Loop**: Smooth quintic S-curve cycle picking a `--signal`-accented workpiece between `STA-A` and `STA-B` with fading TCP locus trail, `v_TCP` velocity vector, `J1`/`J2` angle arcs, dashed `Rmax` workspace arc, and live `θ₁ / θ₂ / TCP (X,Y) / CLAMP|OPEN` telemetry.
+- **Interactive**: Hovering directly over `el` smoothly tracks a clamped target reticle `⌖` inside the reachable workspace and blends back into the autonomous loop on pointer leave; `setScrollPhase(p)` gently modulates cycle phase on scroll.
+- **Performance & A11y**: Zero external deps; pauses `rAF` when offscreen or hidden; renders a crisp static mid-transfer CAD drawing (0 `rAF`) under `prefers-reduced-motion: reduce`.
 
 ### API
 

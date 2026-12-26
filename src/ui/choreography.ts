@@ -105,9 +105,8 @@ export function initKineticChoreography(opts?: {
 
   const cleanups: Array<() => void> = [];
   const ctx = gsap.context(() => {
-    // 1) Hero scroll-coupled variable Archivo wdth + mechanism scroll phase
+    // 1) Hero scroll-coupled mechanism phase (TANG MINGCHI stays locked at wdth 120 -> 0px horizontal drift)
     const heroEl = document.getElementById('sheet-hero');
-    const heroEn = heroEl?.querySelector<HTMLElement>('.hero__name-en');
     if (heroEl) {
       ScrollTrigger.create({
         trigger: heroEl,
@@ -116,10 +115,6 @@ export function initKineticChoreography(opts?: {
         scrub: true,
         onUpdate: (self) => {
           opts?.onHeroScroll?.(self.progress);
-          if (heroEn) {
-            const wdth = 124 - self.progress * 44; // 124 -> 80
-            heroEn.style.setProperty('--en-wdth', wdth.toFixed(1));
-          }
         },
       });
     }

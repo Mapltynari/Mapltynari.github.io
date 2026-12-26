@@ -1,23 +1,25 @@
 /**
- * Signature Motion Piece: Live Interactive Parametric CAD Kinematic Mechanism
+ * Signature Motion Piece: Live Interactive 3-DOF Articulated Robotic Arm (IK Loop)
  *
- * Mounts inside the hero middle schematic bay: a live GB/T-styled involute
- * pinion-driven crank-slider linkage with:
- * - True parametric involute meshing pinion (z1 = 12) + crank gear (z2 = 20)
- * - Exact analytical crank-slider kinematics (crank radius R, rod length L)
- * - Live closed midpoint coupler-curve locus + trailing comet arc
- * - Dynamic instantaneous velocity vector arrows (vA at crank pin, vB at wrist pin)
- * - Live stroke dimension line & 45° hatched guideway
- * - Cursor interaction (phase & speed modulation) + scroll coupling (`setScrollPhase`)
- * - Automatic offscreen/hidden rAF pause + sharp static showcase under `prefers-reduced-motion`
+ * Mounts inside the hero middle schematic bay: an authentic GB/T-styled planar
+ * 3-DOF robotic arm driven by exact analytical 2-link Inverse Kinematics +
+ * vertical wrist orientation (`J1` shoulder harmonic drive -> tapered upper arm
+ * `L1` with lightening holes -> `J2` elbow -> forearm `L2` -> `J3` wrist ->
+ * animated 2-finger parallel gripper):
+ * - Continuous quintic S-curve pick-and-place cycle between `STA-A` and `STA-B`
+ *   with carried workpiece, fading `--signal` TCP locus trail, and `v_TCP` vector
+ * - Interactive cursor target reticle `⌖` when hovering directly over `el`
+ *   (clamped inside reachable workspace; blends smoothly back to autonomous loop)
+ * - Scroll coupling via `setScrollPhase(p)`
+ * - Live tabular-nums engineering telemetry: `θ₁`, `θ₂`, `TCP (X, Y)`, `CLAMP/OPEN`
+ * - Zero external dependencies; pauses rAF when offscreen/hidden; crisp static
+ *   mid-transfer showcase frame under `prefers-reduced-motion: reduce`
  * - Styled exclusively via CSS custom properties (--paper, --ink, --ink-2, --rule,
- *   --signal, --signal-text, --fea-*) for seamless light / blueprint-dark themes.
+ *   --signal, --signal-text, --fea-*).
  */
 
-import { buildKeyedBorePath, buildSpurGear, meshingPhaseDeg } from './involute';
-
 export interface HeroMechanismOptions {
-  /** Element to listen on for mouse/pointer interaction (defaults to closest section or el). */
+  /** Optional interaction root (kept for API compatibility; arm tracks pointer directly over `el`). */
   interactionRoot?: HTMLElement;
 }
 
@@ -29,24 +31,26 @@ export interface HeroMechanismHandle {
 const STYLE_ID = 'fx-hero-mechanism-styles';
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
-// Kinematic parameters (SVG drawing units = mm at 1:1)
-const MOD = 3.2;
-const Z_PINION = 12;
-const Z_CRANK = 20;
-const RATIO = Z_CRANK / Z_PINION; // 1.667
-const R_PINION = (MOD * Z_PINION) / 2; // 19.2
-const R_CRANK = (MOD * Z_CRANK) / 2; // 32.0
-const CENTER_DIST = R_PINION + R_CRANK; // 51.2
+// Drawing geometry & robot kinematics (viewBox 0 0 368 206; 1 unit = 1 mm)
+const VB_W = 368;
+const VB_H = 206;
+const X1 = 88; // Shoulder J1 pivot X (SVG)
+const Y1 = 148; // Shoulder J1 pivot Y (SVG)
+const Y_GROUND = 184; // 45° hatched datum plane Y (SVG)
 
-const YC = 128;
-const X_PINION = 72;
-const X_CRANK = X_PINION + CENTER_DIST; // 123.2
-const CRANK_R = 25; // Eccentric crank pin radius
-const ROD_L = 132; // Connecting rod length
-const SLIDER_MIN_X = X_CRANK + ROD_L - CRANK_R; // BDC = 230.2
-const SLIDER_MAX_X = X_CRANK + ROD_L + CRANK_R; // TDC = 280.2
-const STROKE_MM = CRANK_R * 2; // 50.0 mm
-const COUPLER_T = 0.44; // Point M along connecting rod for egg-shaped locus
+const L1 = 98; // Upper arm length (mm)
+const L2 = 90; // Forearm length (mm)
+const L_TCP = 24; // Vertical offset from J3 wrist pivot down to TCP center
+const R_MIN = Math.abs(L1 - L2) + 18; // 26 mm safe inner radius
+const R_MAX = L1 + L2 - 6; // 182 mm safe outer wrist reach
+
+// Workcell station coordinates in robot world space (origin at J1, +X right, +Y up)
+const STA_A_X = 86; // SVG X = 174
+const STA_B_X = 172; // SVG X = 260
+const TCP_PICK_Y = -20; // SVG Y = 168 (block center sitting on fixture surface y = 175)
+const TCP_HOVER_Y = 12;
+const TCP_LIFT_Y = 24;
+const CYCLE_SEC = 8.4;
 
 function prefersReducedMotion(): boolean {
   return (
@@ -54,6 +58,16 @@ function prefersReducedMotion(): boolean {
     typeof window.matchMedia === 'function' &&
     window.matchMedia('(prefers-reduced-motion: reduce)').matches
   );
+}
+
+/** Quintic S-curve smoothstep (zero velocity & zero acceleration at endpoints). */
+function quintic(u: number): number {
+  const t = Math.max(0, Math.min(1, u));
+  return t * t * t * (10 + t * (-15 + 6 * t));
+}
+
+function lerp(a: number, b: number, t: number): number {
+  return a + (b - a) * t;
 }
 
 function svgEl<K extends keyof SVGElementTagNameMap>(
@@ -77,7 +91,7 @@ function injectStyles(): void {
   width: 100%;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 5px;
   color: var(--ink, #14161A);
   font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
   font-variant-numeric: tabular-nums;
@@ -101,6 +115,7 @@ function injectStyles(): void {
   gap: 5px;
   color: var(--signal-text, #A83200);
   font-weight: 700;
+  white-space: nowrap;
 }
 
 .fx-hmech-dot {
@@ -115,126 +130,117 @@ function injectStyles(): void {
   height: auto;
   display: block;
   overflow: visible;
+  cursor: crosshair;
 }
 
-.fx-hmech-svg .hm-axis {
+.fx-hmech-svg .ra-axis {
   fill: none;
   stroke: var(--ink-2, #5B5F66);
-  stroke-width: 0.85;
-  stroke-dasharray: 12 3.5 2 3.5;
-  opacity: 0.72;
+  stroke-width: 0.8;
+  stroke-dasharray: 10 3.5 2 3.5;
+  opacity: 0.65;
 }
 
-.fx-hmech-svg .hm-gear {
-  fill: var(--paper, #EEEBE4);
-  fill-opacity: 0.35;
-  stroke: var(--ink, #14161A);
-  stroke-width: 1.25;
-  stroke-linejoin: round;
-}
-
-.fx-hmech-svg .hm-pitch {
-  fill: none;
-  stroke: var(--signal, #FF4F00);
-  stroke-width: 0.95;
-  stroke-dasharray: 7 3 1.5 3;
-  opacity: 0.88;
-}
-
-.fx-hmech-svg .hm-thin {
-  fill: none;
-  stroke: var(--ink, #14161A);
-  stroke-width: 0.95;
-  opacity: 0.8;
-}
-
-.fx-hmech-svg .hm-dim {
+.fx-hmech-svg .ra-reach {
   fill: none;
   stroke: var(--ink-2, #5B5F66);
-  stroke-width: 0.85;
+  stroke-width: 0.8;
+  stroke-dasharray: 4 4;
+  opacity: 0.45;
 }
 
-.fx-hmech-svg .hm-hatch {
+.fx-hmech-svg .ra-hatch {
   fill: none;
   stroke: var(--ink-2, #5B5F66);
-  stroke-width: 0.7;
-  opacity: 0.52;
-}
-
-.fx-hmech-svg .hm-locus-full {
-  fill: none;
-  stroke: var(--ink-2, #5B5F66);
-  stroke-width: 0.85;
-  stroke-dasharray: 3 3;
+  stroke-width: 0.72;
   opacity: 0.55;
 }
 
-.fx-hmech-svg .hm-locus-trail {
-  fill: none;
-  stroke: var(--signal, #FF4F00);
-  stroke-width: 1.75;
-  stroke-linecap: round;
-  opacity: 0.9;
-}
-
-.fx-hmech-svg .hm-rod {
+.fx-hmech-svg .ra-solid {
   fill: var(--paper, #EEEBE4);
   stroke: var(--ink, #14161A);
+  stroke-width: 1.4;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.fx-hmech-svg .ra-thin {
+  fill: none;
+  stroke: var(--ink, #14161A);
+  stroke-width: 0.9;
+  stroke-linecap: round;
+}
+
+.fx-hmech-svg .ra-dim {
+  fill: none;
+  stroke: var(--ink-2, #5B5F66);
+  stroke-width: 0.8;
+}
+
+.fx-hmech-svg .ra-pitch {
+  fill: none;
+  stroke: var(--signal, #FF4F00);
+  stroke-width: 0.9;
+  stroke-dasharray: 6 3 1.5 3;
+  opacity: 0.85;
+}
+
+.fx-hmech-svg .ra-arc {
+  fill: none;
+  stroke: var(--signal, #FF4F00);
+  stroke-width: 1;
+  opacity: 0.78;
+}
+
+.fx-hmech-svg .ra-trail {
+  fill: none;
+  stroke: var(--signal, #FF4F00);
+  stroke-width: 1.65;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0.88;
+}
+
+.fx-hmech-svg .ra-vec {
+  fill: none;
+  stroke: var(--fea-2, #22B5BF);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+}
+
+.fx-hmech-svg .ra-vec-head {
+  fill: var(--fea-2, #22B5BF);
+}
+
+.fx-hmech-svg .ra-part {
+  fill: var(--paper, #EEEBE4);
+  stroke: var(--signal, #FF4F00);
   stroke-width: 1.55;
   stroke-linejoin: round;
 }
 
-.fx-hmech-svg .hm-slider {
-  fill: var(--paper, #EEEBE4);
-  stroke: var(--ink, #14161A);
-  stroke-width: 1.55;
-}
-
-.fx-hmech-svg .hm-pin {
-  fill: var(--paper, #EEEBE4);
-  stroke: var(--ink, #14161A);
-  stroke-width: 1.35;
-}
-
-.fx-hmech-svg .hm-pin-hot {
+.fx-hmech-svg .ra-part-fill {
   fill: var(--signal, #FF4F00);
-  stroke: var(--ink, #14161A);
+  fill-opacity: 0.16;
+}
+
+.fx-hmech-svg .ra-reticle {
+  fill: none;
+  stroke: var(--signal, #FF4F00);
   stroke-width: 1.1;
 }
 
-.fx-hmech-svg .hm-vec {
-  fill: none;
-  stroke: var(--signal, #FF4F00);
-  stroke-width: 1.8;
-  stroke-linecap: round;
-}
-
-.fx-hmech-svg .hm-vec-head {
-  fill: var(--signal, #FF4F00);
-}
-
-.fx-hmech-svg .hm-vec-sub {
-  fill: none;
-  stroke: var(--fea-2, #22B5BF);
-  stroke-width: 1.35;
-  stroke-linecap: round;
-}
-
-.fx-hmech-svg .hm-vec-sub-head {
-  fill: var(--fea-2, #22B5BF);
-}
-
-.fx-hmech-svg .hm-lbl {
+.fx-hmech-svg .ra-lbl {
   fill: var(--ink-2, #5B5F66);
   font-family: 'JetBrains Mono', ui-monospace, monospace;
-  font-size: 8.5px;
+  font-size: 8px;
   letter-spacing: 0.04em;
 }
 
-.fx-hmech-svg .hm-lbl-sig {
+.fx-hmech-svg .ra-lbl-sig {
   fill: var(--signal-text, #A83200);
   font-family: 'JetBrains Mono', ui-monospace, monospace;
-  font-size: 8.8px;
+  font-size: 8px;
   font-weight: 700;
 }
 
@@ -243,10 +249,10 @@ function injectStyles(): void {
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 6px 12px;
+  gap: 4px 10px;
   padding-top: 4px;
   border-top: 1px dashed var(--rule, rgba(20,22,26,0.16));
-  font-size: 9.5px;
+  font-size: 9.2px;
   color: var(--ink-2, #5B5F66);
 }
 
@@ -255,48 +261,193 @@ function injectStyles(): void {
   font-weight: 600;
 }
 
-.fx-hmech-readout .hm-sig {
+.fx-hmech-readout .ra-state {
+  padding: 0 4px;
+  border: 1px solid var(--signal, #FF4F00);
   color: var(--signal-text, #A83200);
   font-weight: 700;
+  font-size: 8.5px;
+}
+
+.fx-hmech-readout .ra-state.is-clamp {
+  background: var(--signal, #FF4F00);
+  color: var(--signal-ink, #14161A);
 }
 `;
   document.head.appendChild(style);
 }
 
-interface KinematicsSample {
-  ax: number;
-  ay: number;
-  bx: number;
-  by: number;
-  mx: number;
-  my: number;
-  rodDeg: number;
-  strokeS: number;
-  velB: number;
-  velAx: number;
-  velAy: number;
+interface CycleSample {
+  tcpX: number;
+  tcpY: number;
+  /** Gripper jaw opening: 0 = clamped on workpiece, 1 = open */
+  jaw: number;
+  /** Whether workpiece is currently held by gripper */
+  carrying: boolean;
+  /** Resting station when not carried */
+  blockStation: 'A' | 'B';
 }
 
-function solveKinematics(theta: number, omega: number): KinematicsSample {
-  const cosT = Math.cos(theta);
-  const sinT = Math.sin(theta);
-  const ax = X_CRANK + CRANK_R * cosT;
-  const ay = YC + CRANK_R * sinT;
-  const dy = CRANK_R * sinT;
-  const dxRod = Math.sqrt(Math.max(1, ROD_L * ROD_L - dy * dy));
-  const bx = ax + dxRod;
-  const by = YC;
-  const mx = ax + (bx - ax) * COUPLER_T;
-  const my = ay + (by - ay) * COUPLER_T;
-  const rodDeg = (Math.atan2(by - ay, bx - ax) * 180) / Math.PI;
-  const strokeS = bx - SLIDER_MIN_X;
-  const velB = -CRANK_R * omega * sinT * (1 + (CRANK_R * cosT) / dxRod);
-  const velAx = -CRANK_R * omega * sinT;
-  const velAy = CRANK_R * omega * cosT;
-  return { ax, ay, bx, by, mx, my, rodDeg, strokeS, velB, velAx, velAy };
+/**
+ * Evaluates a C1-continuous, bidirectional pick-and-place trajectory at cycle phase u in [0, 1).
+ * Transfers workpiece STA-A -> STA-B -> STA-A seamlessly with quintic S-curve easing.
+ */
+function sampleCycle(uRaw: number): CycleSample {
+  const u = ((uRaw % 1) + 1) % 1;
+
+  // 1. Descend to STA-A (open)
+  if (u < 0.07) {
+    const t = quintic(u / 0.07);
+    return { tcpX: STA_A_X, tcpY: lerp(TCP_HOVER_Y, TCP_PICK_Y, t), jaw: 1, carrying: false, blockStation: 'A' };
+  }
+  // 2. Clamp at STA-A
+  if (u < 0.13) {
+    const t = quintic((u - 0.07) / 0.06);
+    return { tcpX: STA_A_X, tcpY: TCP_PICK_Y, jaw: 1 - t, carrying: t > 0.65, blockStation: 'A' };
+  }
+  // 3. Lift off STA-A
+  if (u < 0.21) {
+    const t = quintic((u - 0.13) / 0.08);
+    return { tcpX: STA_A_X, tcpY: lerp(TCP_PICK_Y, TCP_LIFT_Y, t), jaw: 0, carrying: true, blockStation: 'A' };
+  }
+  // 4. Curved inspection transfer STA-A -> STA-B (quadratic Bezier arc with quintic timing)
+  if (u < 0.38) {
+    const t = quintic((u - 0.21) / 0.17);
+    const omt = 1 - t;
+    const ctrlX = (STA_A_X + STA_B_X) * 0.5;
+    const ctrlY = 58;
+    const tcpX = omt * omt * STA_A_X + 2 * omt * t * ctrlX + t * t * STA_B_X;
+    const tcpY = omt * omt * TCP_LIFT_Y + 2 * omt * t * ctrlY + t * t * TCP_LIFT_Y;
+    return { tcpX, tcpY, jaw: 0, carrying: true, blockStation: 'A' };
+  }
+  // 5. Precision descent onto STA-B
+  if (u < 0.45) {
+    const t = quintic((u - 0.38) / 0.07);
+    return { tcpX: STA_B_X, tcpY: lerp(TCP_LIFT_Y, TCP_PICK_Y, t), jaw: 0, carrying: true, blockStation: 'B' };
+  }
+  // 6. Release workpiece at STA-B
+  if (u < 0.51) {
+    const t = quintic((u - 0.45) / 0.06);
+    return { tcpX: STA_B_X, tcpY: TCP_PICK_Y, jaw: t, carrying: t < 0.35, blockStation: 'B' };
+  }
+  // 7. Retract to STA-B hover (open)
+  if (u < 0.57) {
+    const t = quintic((u - 0.51) / 0.06);
+    return { tcpX: STA_B_X, tcpY: lerp(TCP_PICK_Y, TCP_HOVER_Y, t), jaw: 1, carrying: false, blockStation: 'B' };
+  }
+  // 8. Descend & re-grip at STA-B
+  if (u < 0.63) {
+    const sub = (u - 0.57) / 0.06;
+    if (sub < 0.55) {
+      const t = quintic(sub / 0.55);
+      return { tcpX: STA_B_X, tcpY: lerp(TCP_HOVER_Y, TCP_PICK_Y, t), jaw: 1, carrying: false, blockStation: 'B' };
+    }
+    const t = quintic((sub - 0.55) / 0.45);
+    return { tcpX: STA_B_X, tcpY: TCP_PICK_Y, jaw: 1 - t, carrying: t > 0.65, blockStation: 'B' };
+  }
+  // 9. Lift off STA-B
+  if (u < 0.7) {
+    const t = quintic((u - 0.63) / 0.07);
+    return { tcpX: STA_B_X, tcpY: lerp(TCP_PICK_Y, TCP_LIFT_Y, t), jaw: 0, carrying: true, blockStation: 'B' };
+  }
+  // 10. Curved return arc STA-B -> STA-A
+  if (u < 0.87) {
+    const t = quintic((u - 0.7) / 0.17);
+    const omt = 1 - t;
+    const ctrlX = (STA_A_X + STA_B_X) * 0.5;
+    const ctrlY = 50;
+    const tcpX = omt * omt * STA_B_X + 2 * omt * t * ctrlX + t * t * STA_A_X;
+    const tcpY = omt * omt * TCP_LIFT_Y + 2 * omt * t * ctrlY + t * t * TCP_LIFT_Y;
+    return { tcpX, tcpY, jaw: 0, carrying: true, blockStation: 'B' };
+  }
+  // 11. Descend onto STA-A & release
+  if (u < 0.94) {
+    const sub = (u - 0.87) / 0.07;
+    if (sub < 0.6) {
+      const t = quintic(sub / 0.6);
+      return { tcpX: STA_A_X, tcpY: lerp(TCP_LIFT_Y, TCP_PICK_Y, t), jaw: 0, carrying: true, blockStation: 'A' };
+    }
+    const t = quintic((sub - 0.6) / 0.4);
+    return { tcpX: STA_A_X, tcpY: TCP_PICK_Y, jaw: t, carrying: t < 0.35, blockStation: 'A' };
+  }
+  // 12. Retract cleanly to STA-A hover (matches u = 0)
+  const t = quintic((u - 0.94) / 0.06);
+  return { tcpX: STA_A_X, tcpY: lerp(TCP_PICK_Y, TCP_HOVER_Y, t), jaw: 1, carrying: false, blockStation: 'A' };
 }
 
-function arrowHeadPoints(x: number, y: number, ux: number, uy: number, len = 7.5, halfW = 2.6): string {
+interface IKSolution {
+  theta1Rad: number;
+  theta2Rad: number;
+  j2x: number;
+  j2y: number;
+  j3x: number;
+  j3y: number;
+  tcpSvgX: number;
+  tcpSvgY: number;
+  worldTcpX: number;
+  worldTcpY: number;
+}
+
+/**
+ * Exact analytical 2-link elbow-up IK for vertical-wrist 3-DOF arm.
+ * World origin at shoulder J1 (+X right, +Y up); wrist J3 = (tcpX, tcpY + L_TCP).
+ */
+function solveArmIK(tcpX: number, tcpY: number): IKSolution {
+  let wx = tcpX;
+  let wy = tcpY + L_TCP;
+
+  let dist = Math.hypot(wx, wy);
+  if (dist > R_MAX) {
+    const s = R_MAX / dist;
+    wx *= s;
+    wy *= s;
+    dist = R_MAX;
+  } else if (dist < R_MIN) {
+    const s = R_MIN / Math.max(0.001, dist);
+    wx *= s;
+    wy *= s;
+    dist = R_MIN;
+  }
+
+  const cosT2 = Math.max(-0.998, Math.min(0.998, (dist * dist - L1 * L1 - L2 * L2) / (2 * L1 * L2)));
+  // Negative theta2 = elbow-up industrial posture
+  const theta2Rad = -Math.acos(cosT2);
+  const phi = Math.atan2(wy, wx);
+  const psi = Math.atan2(L2 * Math.sin(theta2Rad), L1 + L2 * Math.cos(theta2Rad));
+  const theta1Rad = phi - psi;
+
+  const j2wx = L1 * Math.cos(theta1Rad);
+  const j2wy = L1 * Math.sin(theta1Rad);
+  const j3wx = j2wx + L2 * Math.cos(theta1Rad + theta2Rad);
+  const j3wy = j2wy + L2 * Math.sin(theta1Rad + theta2Rad);
+
+  return {
+    theta1Rad,
+    theta2Rad,
+    j2x: X1 + j2wx,
+    j2y: Y1 - j2wy,
+    j3x: X1 + j3wx,
+    j3y: Y1 - j3wy,
+    tcpSvgX: X1 + j3wx,
+    tcpSvgY: Y1 - (j3wy - L_TCP),
+    worldTcpX: j3wx,
+    worldTcpY: j3wy - L_TCP,
+  };
+}
+
+function describeArc(cx: number, cy: number, r: number, startRad: number, endRad: number): string {
+  // World radians (+CCW) converted to SVG coords (Y down)
+  const sx = cx + r * Math.cos(startRad);
+  const sy = cy - r * Math.sin(startRad);
+  const ex = cx + r * Math.cos(endRad);
+  const ey = cy - r * Math.sin(endRad);
+  const diff = endRad - startRad;
+  const large = Math.abs(diff) > Math.PI ? 1 : 0;
+  const sweep = diff >= 0 ? 0 : 1; // CCW in world = sweep 0 in SVG
+  return `M${sx.toFixed(1)} ${sy.toFixed(1)} A${r} ${r} 0 ${large} ${sweep} ${ex.toFixed(1)} ${ey.toFixed(1)}`;
+}
+
+function arrowHeadPoints(x: number, y: number, ux: number, uy: number, len = 6.5, halfW = 2.3): string {
   const bx = x - ux * len;
   const by = y - uy * len;
   const px = -uy * halfW;
@@ -305,391 +456,378 @@ function arrowHeadPoints(x: number, y: number, ux: number, uy: number, len = 7.5
 }
 
 /**
- * Mounts the live interactive CAD crank-slider kinematic mechanism inside `el`.
+ * Mounts the live interactive 3-DOF articulated robotic arm IK showcase inside `el`.
  */
 export function mountHeroMechanism(
   el: HTMLElement,
-  opts: HeroMechanismOptions = {}
+  _opts: HeroMechanismOptions = {}
 ): HeroMechanismHandle {
   injectStyles();
 
   const reduceMotion = prefersReducedMotion();
-  const interactionRoot =
-    opts.interactionRoot ?? (el.closest('section') as HTMLElement | null) ?? el;
 
   el.innerHTML = '';
   const root = document.createElement('div');
   root.className = 'fx-hmech';
   root.setAttribute('aria-hidden', 'true');
 
-  // Top micro-header
+  // Top engineering strip
   const topBar = document.createElement('div');
   topBar.className = 'fx-hmech-bar';
   topBar.innerHTML = `
-    <span>KINEMATIC // PINION CRANK-SLIDER · i=${RATIO.toFixed(2)}</span>
+    <span>KINEMATIC // 3-DOF ROBOT ARM · IK LOOP</span>
     <span class="fx-hmech-live"><i class="fx-hmech-dot"></i>${reduceMotion ? 'STATIC DWG' : 'LIVE CAD'}</span>
   `;
 
-  // Main parametric SVG (tightly framed around the mechanism for bold presence in hero bay)
+  // Parametric SVG drawing canvas
   const svg = svgEl('svg', {
-    viewBox: '20 30 344 176',
+    viewBox: `0 0 ${VB_W} ${VB_H}`,
     class: 'fx-hmech-svg',
     fill: 'none',
   });
 
-  // Datum centerlines
-  svg.append(
-    svgEl('line', { x1: 24, y1: YC, x2: 368, y2: YC, class: 'hm-axis' }),
-    svgEl('line', { x1: X_PINION, y1: 68, x2: X_PINION, y2: 188, class: 'hm-axis' }),
-    svgEl('line', { x1: X_CRANK, y1: 52, x2: X_CRANK, y2: 196, class: 'hm-axis' }),
+  // Ground datum + 45° architectural/GB hatching
+  const groundGroup = svgEl('g');
+  groundGroup.appendChild(
+    svgEl('line', { x1: 18, y1: Y_GROUND, x2: 350, y2: Y_GROUND, stroke: 'var(--ink, #14161A)', 'stroke-width': 1.3 })
   );
-
-  // Build true involute spur gears
-  const gPinion = buildSpurGear({ moduleMm: MOD, scale: 1, teeth: Z_PINION, flankSamples: 7 });
-  const gCrank = buildSpurGear({ moduleMm: MOD, scale: 1, teeth: Z_CRANK, flankSamples: 7 });
-  const crankPhaseDeg = meshingPhaseDeg(Z_CRANK);
-
-  // Pitch circles & crank pin locus circle
-  svg.append(
-    svgEl('circle', { cx: X_PINION, cy: YC, r: R_PINION.toFixed(2), class: 'hm-pitch' }),
-    svgEl('circle', { cx: X_CRANK, cy: YC, r: R_CRANK.toFixed(2), class: 'hm-pitch' }),
-    svgEl('circle', {
-      cx: X_CRANK,
-      cy: YC,
-      r: CRANK_R,
-      class: 'hm-locus-full',
-    }),
-  );
-
-  // Precompute full closed coupler locus path (72 samples)
-  const locusPts: string[] = [];
-  for (let i = 0; i <= 72; i++) {
-    const a = (i / 72) * Math.PI * 2;
-    const k = solveKinematics(a, 1);
-    locusPts.push(`${i === 0 ? 'M' : 'L'}${k.mx.toFixed(1)} ${k.my.toFixed(1)}`);
-  }
-  svg.appendChild(svgEl('path', { d: `${locusPts.join('')}Z`, class: 'hm-locus-full' }));
-
-  // Live coupler trail comet path
-  const trailPath = svgEl('path', { d: '', class: 'hm-locus-trail' });
-  svg.appendChild(trailPath);
-
-  // Fixed precision guideway (45° section-hatched upper & lower guide blocks)
-  const guideX0 = SLIDER_MIN_X - 24;
-  const guideX1 = SLIDER_MAX_X + 26;
-  const guideTopY = YC - 22;
-  const guideBotY = YC + 22;
-  const guideGroup = svgEl('g');
-  guideGroup.append(
-    svgEl('line', { x1: guideX0, y1: guideTopY, x2: guideX1, y2: guideTopY, class: 'hm-thin' }),
-    svgEl('line', { x1: guideX0, y1: guideBotY, x2: guideX1, y2: guideBotY, class: 'hm-thin' }),
-    svgEl('line', { x1: guideX0, y1: guideTopY - 8, x2: guideX1, y2: guideTopY - 8, class: 'hm-dim' }),
-    svgEl('line', { x1: guideX0, y1: guideBotY + 8, x2: guideX1, y2: guideBotY + 8, class: 'hm-dim' }),
-  );
-  // 45° hatching ticks in guideway rails
   const hatchSegs: string[] = [];
-  for (let x = guideX0 + 4; x <= guideX1 - 4; x += 8) {
-    hatchSegs.push(`M${x.toFixed(1)} ${guideTopY}L${(x + 7).toFixed(1)} ${guideTopY - 8}`);
-    hatchSegs.push(`M${x.toFixed(1)} ${guideBotY + 8}L${(x + 7).toFixed(1)} ${guideBotY}`);
+  for (let x = 20; x <= 344; x += 8) {
+    hatchSegs.push(`M${x} ${Y_GROUND}L${x - 6} ${Y_GROUND + 8}`);
   }
-  guideGroup.appendChild(svgEl('path', { d: hatchSegs.join(''), class: 'hm-hatch' }));
+  groundGroup.appendChild(svgEl('path', { d: hatchSegs.join(''), class: 'ra-hatch' }));
 
-  // Stroke limit datum ticks (BDC & TDC)
-  guideGroup.append(
-    svgEl('line', { x1: SLIDER_MIN_X.toFixed(1), y1: YC + 32, x2: SLIDER_MIN_X.toFixed(1), y2: YC + 62, class: 'hm-dim' }),
-    svgEl('line', { x1: SLIDER_MAX_X.toFixed(1), y1: YC + 32, x2: SLIDER_MAX_X.toFixed(1), y2: YC + 62, class: 'hm-dim' }),
+  // Vertical shoulder datum centerline & horizontal shoulder axis
+  groundGroup.append(
+    svgEl('line', { x1: X1, y1: 16, x2: X1, y2: Y_GROUND + 10, class: 'ra-axis' }),
+    svgEl('line', { x1: 30, y1: Y1, x2: 338, y2: Y1, class: 'ra-axis' }),
   );
-  const bdcTxt = svgEl('text', { x: (SLIDER_MIN_X - 2).toFixed(1), y: YC + 72, 'text-anchor': 'middle', class: 'hm-lbl' });
-  bdcTxt.textContent = '0.0';
-  const tdcTxt = svgEl('text', { x: SLIDER_MAX_X.toFixed(1), y: YC + 72, 'text-anchor': 'middle', class: 'hm-lbl' });
-  tdcTxt.textContent = `${STROKE_MM.toFixed(1)}`;
-  guideGroup.append(bdcTxt, tdcTxt);
-  svg.appendChild(guideGroup);
 
-  // Rotating Pinion (z1 = 12)
-  const pinionGroup = svgEl('g', { transform: `translate(${X_PINION}, ${YC})` });
-  const pinionSpin = svgEl('g');
-  pinionSpin.append(
-    svgEl('path', { d: gPinion.toothPath, class: 'hm-gear' }),
-    svgEl('circle', { cx: 0, cy: 0, r: (gPinion.rootRadius * 0.56).toFixed(2), class: 'hm-thin' }),
-    svgEl('path', { d: buildKeyedBorePath(5.2, 2.8, 1.5), class: 'hm-thin' }),
-  );
-  pinionGroup.appendChild(pinionSpin);
+  // Reachable workspace outer arc (Rmax = 182 around J1, cleanly within viewBox)
+  const reachArc = svgEl('path', {
+    d: describeArc(X1, Y1, R_MAX, -0.14, 0.78),
+    class: 'ra-reach',
+  });
+  const reachLbl = svgEl('text', {
+    x: (X1 + R_MAX * Math.cos(0.56) + 5).toFixed(1),
+    y: (Y1 - R_MAX * Math.sin(0.56) - 3).toFixed(1),
+    class: 'ra-lbl',
+  });
+  reachLbl.textContent = `Rmax ${L1 + L2}`;
+  groundGroup.append(reachArc, reachLbl);
 
-  // Rotating Crank Gear (z2 = 20)
-  const crankGroup = svgEl('g', { transform: `translate(${X_CRANK}, ${YC})` });
-  const crankSpin = svgEl('g');
-  crankSpin.append(
-    svgEl('path', { d: gCrank.toothPath, class: 'hm-gear' }),
-    svgEl('circle', { cx: 0, cy: 0, r: (gCrank.rootRadius * 0.78).toFixed(2), class: 'hm-thin' }),
-    svgEl('circle', { cx: 0, cy: 0, r: 9.5, class: 'hm-thin' }),
-    svgEl('path', { d: buildKeyedBorePath(5.5, 3.0, 1.6), class: 'hm-thin' }),
-  );
-  // 4 machined holes on crank gear web
-  for (let i = 0; i < 4; i++) {
-    const ang = (i * Math.PI) / 2 + Math.PI / 4;
-    crankSpin.appendChild(
-      svgEl('circle', {
-        cx: (16 * Math.cos(ang)).toFixed(2),
-        cy: (16 * Math.sin(ang)).toFixed(2),
-        r: 3.4,
-        class: 'hm-thin',
-      })
+  // STA-A & STA-B precision datum fixtures
+  const buildStation = (worldX: number, code: string) => {
+    const sx = X1 + worldX;
+    const g = svgEl('g');
+    g.append(
+      svgEl('rect', { x: sx - 18, y: Y_GROUND - 9, width: 36, height: 9, class: 'ra-solid' }),
+      svgEl('line', { x1: sx - 12, y1: Y_GROUND - 9, x2: sx - 12, y2: Y_GROUND - 12, class: 'ra-thin' }),
+      svgEl('line', { x1: sx + 12, y1: Y_GROUND - 9, x2: sx + 12, y2: Y_GROUND - 12, class: 'ra-thin' }),
+      svgEl('line', { x1: sx, y1: Y_GROUND - 14, x2: sx, y2: Y_GROUND + 10, class: 'ra-axis' }),
     );
-  }
-  crankGroup.appendChild(crankSpin);
+    const t = svgEl('text', { x: sx, y: Y_GROUND + 19, 'text-anchor': 'middle', class: 'ra-lbl' });
+    t.textContent = code;
+    g.appendChild(t);
+    return g;
+  };
+  groundGroup.append(buildStation(STA_A_X, 'STA-A'), buildStation(STA_B_X, 'STA-B'));
 
-  // Pitch contact marker
-  const pitchContact = svgEl('circle', {
-    cx: (X_PINION + R_PINION).toFixed(2),
-    cy: YC,
-    r: 2.6,
-    fill: 'var(--signal, #FF4F00)',
-  });
+  // Bolted flanged base pedestal (BASE // J0)
+  const baseGroup = svgEl('g');
+  baseGroup.append(
+    // Base flange
+    svgEl('rect', { x: X1 - 34, y: Y_GROUND - 9, width: 68, height: 9, class: 'ra-solid' }),
+    // Mounting bolt heads
+    svgEl('rect', { x: X1 - 28, y: Y_GROUND - 13, width: 7, height: 4, class: 'ra-solid' }),
+    svgEl('rect', { x: X1 + 21, y: Y_GROUND - 13, width: 7, height: 4, class: 'ra-solid' }),
+    // Tapered pedestal column up to J1
+    svgEl('path', {
+      d: `M${X1 - 20} ${Y_GROUND - 9} L${X1 - 15} ${Y1} L${X1 + 15} ${Y1} L${X1 + 20} ${Y_GROUND - 9} Z`,
+      class: 'ra-solid',
+    }),
+    svgEl('line', { x1: X1 - 17, y1: Y_GROUND - 18, x2: X1 + 17, y2: Y_GROUND - 18, class: 'ra-dim' }),
+  );
+  const baseLbl = svgEl('text', { x: X1, y: Y_GROUND + 19, 'text-anchor': 'middle', class: 'ra-lbl' });
+  baseLbl.textContent = 'BASE // J0';
+  baseGroup.appendChild(baseLbl);
 
-  // Dynamic Linkage Layer: crank arm, connecting rod, slider block, pins
-  const crankArm = svgEl('line', {
-    x1: X_CRANK,
-    y1: YC,
-    x2: X_CRANK + CRANK_R,
-    y2: YC,
-    stroke: 'var(--ink, #14161A)',
-    'stroke-width': 2.8,
-    'stroke-linecap': 'round',
-  });
+  // TCP locus trail + subtle velocity vector
+  const trailPath = svgEl('path', { d: '', class: 'ra-trail' });
+  const vecLine = svgEl('line', { class: 'ra-vec' });
+  const vecHead = svgEl('polygon', { class: 'ra-vec-head' });
 
-  // Connecting rod as precision machined tapered link
-  const rodGroup = svgEl('g');
-  const rodShape = svgEl('path', {
-    d: `M 0 -5 L ${ROD_L} -3.8 A 3.8 3.8 0 0 1 ${ROD_L} 3.8 L 0 5 A 5 5 0 0 1 0 -5 Z`,
-    class: 'hm-rod',
-  });
-  const rodSlot = svgEl('line', {
-    x1: 14,
-    y1: 0,
-    x2: ROD_L - 14,
-    y2: 0,
-    class: 'hm-axis',
-  });
-  rodGroup.append(rodShape, rodSlot);
+  // Angle annotation arcs at J1 & J2
+  const arcJ1 = svgEl('path', { d: '', class: 'ra-arc' });
+  const arcJ2 = svgEl('path', { d: '', class: 'ra-arc' });
+  const j1AngleLbl = svgEl('text', { class: 'ra-lbl-sig' });
 
-  // Reciprocating precision slider piston block
-  const sliderGroup = svgEl('g');
-  sliderGroup.append(
-    svgEl('rect', { x: -21, y: -18, width: 42, height: 36, class: 'hm-slider' }),
-    svgEl('line', { x1: -21, y1: -11, x2: 21, y2: -11, class: 'hm-dim' }),
-    svgEl('line', { x1: -21, y1: 11, x2: 21, y2: 11, class: 'hm-dim' }),
+  // Upper Arm L1 (machined tapered link with 3 lightening holes + centerline)
+  const link1Group = svgEl('g');
+  link1Group.append(
+    svgEl('path', {
+      d: `M 0 -9.5 L ${L1} -6.8 A 6.8 6.8 0 0 1 ${L1} 6.8 L 0 9.5 A 9.5 9.5 0 0 1 0 -9.5 Z`,
+      class: 'ra-solid',
+    }),
+    svgEl('line', { x1: 12, y1: 0, x2: L1 - 12, y2: 0, class: 'ra-axis' }),
+    svgEl('circle', { cx: 28, cy: 0, r: 3.8, class: 'ra-thin' }),
+    svgEl('circle', { cx: 50, cy: 0, r: 3.3, class: 'ra-thin' }),
+    svgEl('circle', { cx: 71, cy: 0, r: 2.8, class: 'ra-thin' }),
   );
 
-  const pinA = svgEl('circle', { cx: 0, cy: 0, r: 4.2, class: 'hm-pin-hot' });
-  const pinARing = svgEl('circle', {
-    cx: 0,
-    cy: 0,
-    r: 9,
-    fill: 'none',
-    stroke: 'var(--signal, #FF4F00)',
-    'stroke-width': 0.9,
-    opacity: 0,
-  });
-  const pinB = svgEl('circle', { cx: 0, cy: 0, r: 4.0, class: 'hm-pin' });
-  const couplerDot = svgEl('circle', { cx: 0, cy: 0, r: 2.8, fill: 'var(--signal, #FF4F00)' });
+  // Forearm L2 (slender machined tapered link with lightening slot + centerline)
+  const link2Group = svgEl('g');
+  link2Group.append(
+    svgEl('path', {
+      d: `M 0 -6.5 L ${L2} -4.6 A 4.6 4.6 0 0 1 ${L2} 4.6 L 0 6.5 A 6.5 6.5 0 0 1 0 -6.5 Z`,
+      class: 'ra-solid',
+    }),
+    svgEl('line', { x1: 10, y1: 0, x2: L2 - 10, y2: 0, class: 'ra-axis' }),
+    svgEl('rect', { x: 24, y: -2.2, width: 40, height: 4.4, rx: 2.2, class: 'ra-thin' }),
+  );
 
-  // Dynamic stroke dimension bar under slider
-  const strokeDimLine = svgEl('line', {
-    x1: SLIDER_MIN_X.toFixed(1),
-    y1: YC + 52,
-    x2: SLIDER_MIN_X.toFixed(1),
-    y2: YC + 52,
-    stroke: 'var(--signal, #FF4F00)',
-    'stroke-width': 1.35,
-  });
-  const strokeTick = svgEl('line', {
-    x1: SLIDER_MIN_X.toFixed(1),
-    y1: YC + 22,
-    x2: SLIDER_MIN_X.toFixed(1),
-    y2: YC + 58,
-    class: 'hm-dim',
-  });
-  const strokeLbl = svgEl('text', {
-    x: SLIDER_MIN_X.toFixed(1),
-    y: YC + 47,
-    'text-anchor': 'middle',
-    class: 'hm-lbl-sig',
-  });
+  // Concentric harmonic joint J1 (Shoulder)
+  const joint1Group = svgEl('g', { transform: `translate(${X1}, ${Y1})` });
+  joint1Group.append(
+    svgEl('circle', { cx: 0, cy: 0, r: 13.5, class: 'ra-solid' }),
+    svgEl('circle', { cx: 0, cy: 0, r: 10.2, class: 'ra-pitch' }),
+    svgEl('circle', { cx: 0, cy: 0, r: 6.2, class: 'ra-thin' }),
+    svgEl('circle', { cx: 0, cy: 0, r: 2.6, fill: 'var(--signal, #FF4F00)' }),
+  );
 
-  // Velocity vector arrows: vB (slider velocity in --signal) and vA (crank tangent in --fea-2)
-  const vecBLine = svgEl('line', { class: 'hm-vec' });
-  const vecBHead = svgEl('polygon', { class: 'hm-vec-head' });
-  const vecBLbl = svgEl('text', { class: 'hm-lbl-sig' });
-  vecBLbl.textContent = 'vB';
+  // Concentric joint J2 (Elbow)
+  const joint2Group = svgEl('g');
+  joint2Group.append(
+    svgEl('circle', { cx: 0, cy: 0, r: 9.5, class: 'ra-solid' }),
+    svgEl('circle', { cx: 0, cy: 0, r: 6.8, class: 'ra-pitch' }),
+    svgEl('circle', { cx: 0, cy: 0, r: 3.6, class: 'ra-thin' }),
+    svgEl('circle', { cx: 0, cy: 0, r: 1.8, fill: 'var(--ink, #14161A)' }),
+  );
 
-  const vecALine = svgEl('line', { class: 'hm-vec-sub' });
-  const vecAHead = svgEl('polygon', { class: 'hm-vec-sub-head' });
+  // Wrist J3 + Animated 2-Finger Parallel Gripper (stays vertical downward)
+  const wristGroup = svgEl('g');
+  wristGroup.append(
+    svgEl('circle', { cx: 0, cy: 0, r: 6.2, class: 'ra-solid' }),
+    svgEl('circle', { cx: 0, cy: 0, r: 2.6, class: 'ra-thin' }),
+    // Actuator housing & parallel guide rail
+    svgEl('rect', { x: -5, y: 6, width: 10, height: 8, class: 'ra-solid' }),
+    svgEl('rect', { x: -13, y: 14, width: 26, height: 4, class: 'ra-solid' }),
+  );
+  const jawLeft = svgEl('path', {
+    d: 'M -3 0 L 0 0 L 0 12 L -2.5 12 L -2.5 3 L -3 3 Z',
+    class: 'ra-solid',
+  });
+  const jawRight = svgEl('path', {
+    d: 'M 0 0 L 3 0 L 3 3 L 2.5 3 L 2.5 12 L 0 12 Z',
+    class: 'ra-solid',
+  });
+  const tcpDot = svgEl('circle', { cx: 0, cy: L_TCP, r: 2.2, fill: 'var(--signal, #FF4F00)' });
+  wristGroup.append(jawLeft, jawRight, tcpDot);
 
-  // Static engineering callout labels
-  const lblPinion = svgEl('text', { x: X_PINION, y: 58, 'text-anchor': 'middle', class: 'hm-lbl' });
-  lblPinion.textContent = `z₁=${Z_PINION}`;
-  const lblCrank = svgEl('text', { x: X_CRANK, y: 44, 'text-anchor': 'middle', class: 'hm-lbl' });
-  lblCrank.textContent = `z₂=${Z_CRANK} · R${CRANK_R}`;
-  const lblLocus = svgEl('text', { x: X_CRANK + 68, y: 74, class: 'hm-lbl' });
-  lblLocus.textContent = 'LOCUS M';
+  // Workpiece block (16 × 13 mm chamfered mechanical billet with --signal datum)
+  const workpieceGroup = svgEl('g');
+  workpieceGroup.append(
+    svgEl('polygon', {
+      points: '-6,-6.5 6,-6.5 8,-4.5 8,6.5 -8,6.5 -8,-4.5',
+      class: 'ra-part-fill',
+    }),
+    svgEl('polygon', {
+      points: '-6,-6.5 6,-6.5 8,-4.5 8,6.5 -8,6.5 -8,-4.5',
+      class: 'ra-part',
+    }),
+    svgEl('line', { x1: -4, y1: 0, x2: 4, y2: 0, stroke: 'var(--signal, #FF4F00)', 'stroke-width': 0.9 }),
+    svgEl('line', { x1: 0, y1: -3.5, x2: 0, y2: 3.5, stroke: 'var(--signal, #FF4F00)', 'stroke-width': 0.9 }),
+  );
+
+  // Interactive hover target reticle `⌖`
+  const reticleGroup = svgEl('g', { opacity: '0' });
+  reticleGroup.append(
+    svgEl('circle', { cx: 0, cy: 0, r: 8, class: 'ra-reticle' }),
+    svgEl('line', { x1: -12, y1: 0, x2: -4, y2: 0, class: 'ra-reticle' }),
+    svgEl('line', { x1: 4, y1: 0, x2: 12, y2: 0, class: 'ra-reticle' }),
+    svgEl('line', { x1: 0, y1: -12, x2: 0, y2: -4, class: 'ra-reticle' }),
+    svgEl('line', { x1: 0, y1: 4, x2: 0, y2: 12, class: 'ra-reticle' }),
+  );
+
+  // Joint tags
+  const j1Tag = svgEl('text', { x: X1 - 24, y: Y1 - 14, class: 'ra-lbl' });
+  j1Tag.textContent = 'J1';
+  const j2Tag = svgEl('text', { class: 'ra-lbl' });
+  j2Tag.textContent = 'J2';
 
   svg.append(
-    pinionGroup,
-    crankGroup,
-    pitchContact,
-    crankArm,
-    sliderGroup,
-    rodGroup,
-    pinARing,
-    pinA,
-    pinB,
-    couplerDot,
-    strokeTick,
-    strokeDimLine,
-    strokeLbl,
-    vecALine,
-    vecAHead,
-    vecBLine,
-    vecBHead,
-    vecBLbl,
-    lblPinion,
-    lblCrank,
-    lblLocus,
+    groundGroup,
+    trailPath,
+    baseGroup,
+    arcJ1,
+    arcJ2,
+    link1Group,
+    link2Group,
+    joint1Group,
+    joint2Group,
+    workpieceGroup,
+    wristGroup,
+    vecLine,
+    vecHead,
+    reticleGroup,
+    j1Tag,
+    j2Tag,
+    j1AngleLbl,
   );
 
-  // Bottom live telemetry strip
+  // Bottom tabular-nums telemetry readout
   const readout = document.createElement('div');
   readout.className = 'fx-hmech-readout';
   readout.innerHTML = `
-    <span>θ <b data-hm-theta>052.0°</b></span>
-    <span>s <b data-hm-s>00.0mm</b></span>
-    <span>v <b class="hm-sig" data-hm-v>+00.0mm/s</b></span>
-    <span>ω <b data-hm-w>1.20rad/s</b></span>
+    <span>θ₁ <b data-ra-t1>+062.4°</b></span>
+    <span>θ₂ <b data-ra-t2>-084.2°</b></span>
+    <span>TCP <b data-ra-tcp>(128, +32)</b></span>
+    <span class="ra-state is-clamp" data-ra-jaw>CLAMP</span>
   `;
-  const thetaEl = readout.querySelector('[data-hm-theta]') as HTMLElement;
-  const sEl = readout.querySelector('[data-hm-s]') as HTMLElement;
-  const vEl = readout.querySelector('[data-hm-v]') as HTMLElement;
-  const wEl = readout.querySelector('[data-hm-w]') as HTMLElement;
+  const t1El = readout.querySelector('[data-ra-t1]') as HTMLElement;
+  const t2El = readout.querySelector('[data-ra-t2]') as HTMLElement;
+  const tcpEl = readout.querySelector('[data-ra-tcp]') as HTMLElement;
+  const jawEl = readout.querySelector('[data-ra-jaw]') as HTMLElement;
 
   root.append(topBar, svg, readout);
   el.appendChild(root);
 
-  // Kinematic runtime state
+  // Runtime state
   let destroyed = false;
   let isVisible = true;
   let rafId = 0;
   let lastNow = performance.now();
 
-  let baseTheta = (52 * Math.PI) / 180; // Ideal showcase angle for initial / static frame
+  let cycleU = 0.285; // Start right in the iconic mid-transfer showcase arc!
   let scrollPhaseTarget = 0;
   let scrollPhaseCurrent = 0;
-  let pointerOffsetTarget = 0;
-  let pointerOffsetCurrent = 0;
-  let speedScaleTarget = 1;
-  let speedScaleCurrent = 1;
-  let pointerActive = false;
 
-  const renderPhase = (theta: number, omega: number) => {
-    const k = solveKinematics(theta, omega);
+  let pointerHover = false;
+  let hoverBlend = 0;
+  let cursorTargetX = 132;
+  let cursorTargetY = 26;
+  let smoothTcpX = 132;
+  let smoothTcpY = 30;
+  let prevTcpX = 132;
+  let prevTcpY = 30;
+  const trailPts: Array<[number, number]> = [];
 
-    // Gears rotate in exact conjugate ratio
-    const crankDeg = (theta * 180) / Math.PI;
-    const pinionDeg = -crankDeg * RATIO;
-    crankSpin.setAttribute('transform', `rotate(${(crankPhaseDeg + crankDeg).toFixed(2)})`);
-    pinionSpin.setAttribute('transform', `rotate(${pinionDeg.toFixed(2)})`);
+  const renderState = (
+    tcpX: number,
+    tcpY: number,
+    jaw: number,
+    carrying: boolean,
+    blockStation: 'A' | 'B',
+    vx: number,
+    vy: number,
+    recordTrail: boolean
+  ) => {
+    const ik = solveArmIK(tcpX, tcpY);
 
-    // Crank arm, rod, slider, pins
-    crankArm.setAttribute('x2', k.ax.toFixed(2));
-    crankArm.setAttribute('y2', k.ay.toFixed(2));
-    rodGroup.setAttribute('transform', `translate(${k.ax.toFixed(2)}, ${k.ay.toFixed(2)}) rotate(${k.rodDeg.toFixed(2)})`);
-    sliderGroup.setAttribute('transform', `translate(${k.bx.toFixed(2)}, ${k.by.toFixed(2)})`);
-    pinA.setAttribute('cx', k.ax.toFixed(2));
-    pinA.setAttribute('cy', k.ay.toFixed(2));
-    pinARing.setAttribute('cx', k.ax.toFixed(2));
-    pinARing.setAttribute('cy', k.ay.toFixed(2));
-    pinARing.setAttribute('opacity', pointerActive ? '0.85' : '0');
-    pinB.setAttribute('cx', k.bx.toFixed(2));
-    pinB.setAttribute('cy', k.by.toFixed(2));
-    couplerDot.setAttribute('cx', k.mx.toFixed(2));
-    couplerDot.setAttribute('cy', k.my.toFixed(2));
+    // Position links (world angle +CCW maps to SVG rotate(-deg))
+    const deg1 = (ik.theta1Rad * 180) / Math.PI;
+    const deg2 = (ik.theta2Rad * 180) / Math.PI;
+    link1Group.setAttribute('transform', `translate(${X1}, ${Y1}) rotate(${(-deg1).toFixed(2)})`);
+    link2Group.setAttribute(
+      'transform',
+      `translate(${ik.j2x.toFixed(2)}, ${ik.j2y.toFixed(2)}) rotate(${(-(deg1 + deg2)).toFixed(2)})`
+    );
+    joint2Group.setAttribute('transform', `translate(${ik.j2x.toFixed(2)}, ${ik.j2y.toFixed(2)})`);
+    wristGroup.setAttribute('transform', `translate(${ik.j3x.toFixed(2)}, ${ik.j3y.toFixed(2)})`);
 
-    // Trailing comet arc along coupler curve (past 1.25 rad)
-    const trailSteps = 22;
-    const trailParts: string[] = [];
-    for (let i = 0; i <= trailSteps; i++) {
-      const a = theta - ((trailSteps - i) / trailSteps) * 1.25;
-      const sample = solveKinematics(a, omega);
-      trailParts.push(`${i === 0 ? 'M' : 'L'}${sample.mx.toFixed(1)} ${sample.my.toFixed(1)}`);
+    // Parallel gripper jaw opening: clamped = ±8.0 mm (hugs 16mm workpiece), open = ±12.4 mm
+    const jawHalf = 8.0 + jaw * 4.4;
+    jawLeft.setAttribute('transform', `translate(${(-jawHalf).toFixed(2)}, 18)`);
+    jawRight.setAttribute('transform', `translate(${jawHalf.toFixed(2)}, 18)`);
+
+    // Workpiece placement (either clamped inside gripper TCP or resting on STA-A / STA-B)
+    const blkX = carrying ? ik.tcpSvgX : X1 + (blockStation === 'A' ? STA_A_X : STA_B_X);
+    const blkY = carrying ? ik.tcpSvgY : Y1 - TCP_PICK_Y;
+    workpieceGroup.setAttribute('transform', `translate(${blkX.toFixed(2)}, ${blkY.toFixed(2)})`);
+
+    // Joint angle indicator arcs
+    arcJ1.setAttribute('d', describeArc(X1, Y1, 24, 0, ik.theta1Rad));
+    arcJ2.setAttribute('d', describeArc(ik.j2x, ik.j2y, 17, ik.theta1Rad, ik.theta1Rad + ik.theta2Rad));
+    const midA1 = ik.theta1Rad * 0.5;
+    j1AngleLbl.setAttribute('x', (X1 + 31 * Math.cos(midA1)).toFixed(1));
+    j1AngleLbl.setAttribute('y', (Y1 - 31 * Math.sin(midA1) + 3).toFixed(1));
+    j1AngleLbl.textContent = `${Math.round(deg1)}°`;
+    j2Tag.setAttribute('x', (ik.j2x - 4).toFixed(1));
+    j2Tag.setAttribute('y', (ik.j2y - 13).toFixed(1));
+
+    // TCP locus trail
+    if (recordTrail) {
+      const last = trailPts[trailPts.length - 1];
+      if (!last || Math.hypot(ik.tcpSvgX - last[0], ik.tcpSvgY - last[1]) > 2.2) {
+        trailPts.push([ik.tcpSvgX, ik.tcpSvgY]);
+        if (trailPts.length > 34) trailPts.shift();
+      }
     }
-    trailPath.setAttribute('d', trailParts.join(''));
+    if (trailPts.length > 1) {
+      trailPath.setAttribute(
+        'd',
+        trailPts.map((p, idx) => `${idx === 0 ? 'M' : 'L'}${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join('')
+      );
+    }
 
-    // Dynamic stroke dimension bar (label anchored cleanly at stroke midpoint, never hitting tick lines)
-    strokeDimLine.setAttribute('x2', k.bx.toFixed(1));
-    strokeTick.setAttribute('x1', k.bx.toFixed(1));
-    strokeTick.setAttribute('x2', k.bx.toFixed(1));
-    strokeLbl.setAttribute('x', ((SLIDER_MIN_X + SLIDER_MAX_X) * 0.5).toFixed(1));
-    strokeLbl.textContent = `s = ${k.strokeS.toFixed(1)} mm`;
-
-    // Slider velocity vector vB
-    const vBScale = 1.15;
-    const vBLen = Math.max(-52, Math.min(52, k.velB * vBScale));
-    if (Math.abs(vBLen) > 5) {
-      const xEnd = k.bx + vBLen;
-      const dir = vBLen >= 0 ? 1 : -1;
-      vecBLine.setAttribute('x1', k.bx.toFixed(1));
-      vecBLine.setAttribute('y1', (YC - 28).toFixed(1));
-      vecBLine.setAttribute('x2', xEnd.toFixed(1));
-      vecBLine.setAttribute('y2', (YC - 28).toFixed(1));
-      vecBHead.setAttribute('points', arrowHeadPoints(xEnd, YC - 28, dir, 0));
-      vecBLbl.setAttribute('x', (xEnd + dir * 6).toFixed(1));
-      vecBLbl.setAttribute('y', (YC - 25).toFixed(1));
-      vecBLbl.setAttribute('text-anchor', dir > 0 ? 'start' : 'end');
-      vecBLine.style.display = '';
-      vecBHead.style.display = '';
-      vecBLbl.style.display = '';
+    // Instantaneous TCP velocity vector arrow (subtle cyan FEA vector)
+    const speed = Math.hypot(vx, vy);
+    if (speed > 8) {
+      const ux = vx / speed;
+      const uy = -vy / speed; // SVG Y is inverted relative to world Y
+      const vLen = Math.min(28, speed * 0.19);
+      const x2 = ik.tcpSvgX + ux * vLen;
+      const y2 = ik.tcpSvgY + uy * vLen;
+      vecLine.setAttribute('x1', ik.tcpSvgX.toFixed(1));
+      vecLine.setAttribute('y1', ik.tcpSvgY.toFixed(1));
+      vecLine.setAttribute('x2', x2.toFixed(1));
+      vecLine.setAttribute('y2', y2.toFixed(1));
+      vecHead.setAttribute('points', arrowHeadPoints(x2, y2, ux, uy));
+      vecLine.style.display = '';
+      vecHead.style.display = '';
     } else {
-      vecBLine.style.display = 'none';
-      vecBHead.style.display = 'none';
-      vecBLbl.style.display = 'none';
+      vecLine.style.display = 'none';
+      vecHead.style.display = 'none';
     }
 
-    // Crank pin tangential velocity vector vA
-    const vAMag = Math.hypot(k.velAx, k.velAy);
-    if (vAMag > 1) {
-      const ux = k.velAx / vAMag;
-      const uy = k.velAy / vAMag;
-      const lenA = Math.min(34, vAMag * 0.9);
-      const ax2 = k.ax + ux * lenA;
-      const ay2 = k.ay + uy * lenA;
-      vecALine.setAttribute('x1', k.ax.toFixed(1));
-      vecALine.setAttribute('y1', k.ay.toFixed(1));
-      vecALine.setAttribute('x2', ax2.toFixed(1));
-      vecALine.setAttribute('y2', ay2.toFixed(1));
-      vecAHead.setAttribute('points', arrowHeadPoints(ax2, ay2, ux, uy, 6, 2.2));
-      vecALine.style.display = '';
-      vecAHead.style.display = '';
-    } else {
-      vecALine.style.display = 'none';
-      vecAHead.style.display = 'none';
+    // Interactive cursor target reticle
+    reticleGroup.setAttribute('opacity', (hoverBlend * 0.92).toFixed(2));
+    if (hoverBlend > 0.02) {
+      const rx = X1 + cursorTargetX;
+      const ry = Y1 - cursorTargetY;
+      reticleGroup.setAttribute('transform', `translate(${rx.toFixed(1)}, ${ry.toFixed(1)})`);
     }
 
-    // Telemetry numbers
-    const degNorm = (((theta * 180) / Math.PI) % 360 + 360) % 360;
-    thetaEl.textContent = `${degNorm.toFixed(1).padStart(5, '0')}°`;
-    sEl.textContent = `${k.strokeS.toFixed(1).padStart(4, '0')}mm`;
-    const vSign = k.velB >= 0 ? '+' : '-';
-    vEl.textContent = `${vSign}${Math.abs(k.velB).toFixed(1).padStart(4, '0')}mm/s`;
-    wEl.textContent = `${omega.toFixed(2)}rad/s`;
+    // Live engineering telemetry
+    const s1 = deg1 >= 0 ? '+' : '-';
+    const s2 = deg2 >= 0 ? '+' : '-';
+    t1El.textContent = `${s1}${Math.abs(deg1).toFixed(1).padStart(5, '0')}°`;
+    t2El.textContent = `${s2}${Math.abs(deg2).toFixed(1).padStart(5, '0')}°`;
+    const sySign = ik.worldTcpY >= 0 ? '+' : '-';
+    tcpEl.textContent = `(${Math.round(ik.worldTcpX).toString().padStart(3, '0')},${sySign}${Math.abs(Math.round(ik.worldTcpY)).toString().padStart(2, '0')})`;
+
+    const isClamped = hoverBlend > 0.5 ? false : jaw < 0.45;
+    jawEl.textContent = hoverBlend > 0.5 ? 'TRACK' : isClamped ? 'CLAMP' : 'OPEN';
+    jawEl.classList.toggle('is-clamp', isClamped || hoverBlend > 0.5);
   };
 
-  // Initial draw (also serves as final static frame under prefers-reduced-motion)
-  renderPhase(baseTheta, 1.2);
+  // Pre-seed graceful locus trail behind initial showcase posture (t = 0.285)
+  for (let i = 20; i >= 0; i--) {
+    const sample = sampleCycle(cycleU - i * 0.006);
+    const ik = solveArmIK(sample.tcpX, sample.tcpY);
+    trailPts.push([ik.tcpSvgX, ik.tcpSvgY]);
+  }
+  const initSample = sampleCycle(cycleU);
+  smoothTcpX = initSample.tcpX;
+  smoothTcpY = initSample.tcpY;
+  prevTcpX = initSample.tcpX;
+  prevTcpY = initSample.tcpY;
+  renderState(initSample.tcpX, initSample.tcpY, initSample.jaw, initSample.carrying, initSample.blockStation, 54, 18, false);
 
   if (reduceMotion) {
     return {
       setScrollPhase() {
-        // Static under prefers-reduced-motion
+        // Static mid-transfer CAD drawing under prefers-reduced-motion
       },
       destroy() {
         el.innerHTML = '';
@@ -697,25 +835,34 @@ export function mountHeroMechanism(
     };
   }
 
+  // Direct pointer tracking over the arm canvas (el)
   const onPointerMove = (ev: PointerEvent) => {
     if (ev.pointerType === 'touch') return;
-    const rect = interactionRoot.getBoundingClientRect();
+    const rect = svg.getBoundingClientRect();
     if (rect.width <= 0 || rect.height <= 0) return;
-    const nx = Math.max(0, Math.min(1, (ev.clientX - rect.left) / rect.width));
-    const ny = Math.max(0, Math.min(1, (ev.clientY - rect.top) / rect.height));
-    pointerActive = true;
-    pointerOffsetTarget = (nx - 0.5) * 2.2; // ±1.1 rad interactive phase scrub
-    speedScaleTarget = 0.65 + (1 - ny) * 1.45; // 0.65x .. 2.1x speed
+    const svgX = ((ev.clientX - rect.left) / rect.width) * VB_W;
+    const svgY = ((ev.clientY - rect.top) / rect.height) * VB_H;
+
+    // Convert to world coordinates and clamp neatly inside safe workspace envelope
+    let wx = Math.max(36, Math.min(206, svgX - X1));
+    let wy = Math.max(TCP_PICK_Y, Math.min(68, Y1 - svgY));
+    const wristDist = Math.hypot(wx, wy + L_TCP);
+    if (wristDist > R_MAX - 4) {
+      const s = (R_MAX - 4) / wristDist;
+      wx *= s;
+      wy = (wy + L_TCP) * s - L_TCP;
+    }
+    cursorTargetX = wx;
+    cursorTargetY = Math.max(TCP_PICK_Y, wy);
+    pointerHover = true;
   };
 
   const onPointerLeave = () => {
-    pointerActive = false;
-    pointerOffsetTarget = 0;
-    speedScaleTarget = 1;
+    pointerHover = false;
   };
 
-  interactionRoot.addEventListener('pointermove', onPointerMove, { passive: true });
-  interactionRoot.addEventListener('pointerleave', onPointerLeave, { passive: true });
+  el.addEventListener('pointermove', onPointerMove, { passive: true });
+  el.addEventListener('pointerleave', onPointerLeave, { passive: true });
 
   const tick = (now: number) => {
     rafId = 0;
@@ -723,17 +870,35 @@ export function mountHeroMechanism(
     const dt = Math.min(0.05, Math.max(0.001, (now - lastNow) / 1000));
     lastNow = now;
 
-    // Servo-damped interpolation for pointer & scroll inputs
-    const damp = 1 - Math.exp(-8.5 * dt);
+    // Advance autonomous pick-and-place phase + smooth scroll modulation
+    const damp = 1 - Math.exp(-7.5 * dt);
     scrollPhaseCurrent += (scrollPhaseTarget - scrollPhaseCurrent) * damp;
-    pointerOffsetCurrent += (pointerOffsetTarget - pointerOffsetCurrent) * damp;
-    speedScaleCurrent += (speedScaleTarget - speedScaleCurrent) * damp;
+    cycleU = (cycleU + dt / CYCLE_SEC) % 1;
 
-    const omega = 1.15 * speedScaleCurrent;
-    baseTheta += omega * dt;
-    const totalTheta = baseTheta + scrollPhaseCurrent + pointerOffsetCurrent;
+    const auto = sampleCycle(cycleU + scrollPhaseCurrent);
 
-    renderPhase(totalTheta, omega);
+    // Smooth blend between autonomous pick-and-place and interactive cursor tracking
+    const hoverTarget = pointerHover ? 1 : 0;
+    hoverBlend += (hoverTarget - hoverBlend) * (1 - Math.exp(-6.5 * dt));
+    if (Math.abs(hoverBlend - hoverTarget) < 0.004) hoverBlend = hoverTarget;
+
+    const desiredX = lerp(auto.tcpX, cursorTargetX, hoverBlend);
+    const desiredY = lerp(auto.tcpY, cursorTargetY, hoverBlend);
+
+    // Servo-damped TCP tracking
+    const trackDamp = hoverBlend > 0.02 ? 1 - Math.exp(-11 * dt) : 1;
+    smoothTcpX += (desiredX - smoothTcpX) * trackDamp;
+    smoothTcpY += (desiredY - smoothTcpY) * trackDamp;
+
+    const vx = (smoothTcpX - prevTcpX) / dt;
+    const vy = (smoothTcpY - prevTcpY) / dt;
+    prevTcpX = smoothTcpX;
+    prevTcpY = smoothTcpY;
+
+    const jaw = hoverBlend > 0.45 ? 0.65 : auto.jaw;
+    const carrying = hoverBlend > 0.45 ? false : auto.carrying;
+
+    renderState(smoothTcpX, smoothTcpY, jaw, carrying, auto.blockStation, vx, vy, true);
     rafId = requestAnimationFrame(tick);
   };
 
@@ -772,7 +937,7 @@ export function mountHeroMechanism(
   return {
     setScrollPhase(p: number) {
       if (!Number.isFinite(p)) return;
-      scrollPhaseTarget = p * Math.PI * 3.2;
+      scrollPhaseTarget = p * 0.45;
     },
     destroy() {
       if (destroyed) return;
@@ -780,8 +945,8 @@ export function mountHeroMechanism(
       stopLoop();
       visObserver.disconnect();
       document.removeEventListener('visibilitychange', onVisibilityChange);
-      interactionRoot.removeEventListener('pointermove', onPointerMove);
-      interactionRoot.removeEventListener('pointerleave', onPointerLeave);
+      el.removeEventListener('pointermove', onPointerMove);
+      el.removeEventListener('pointerleave', onPointerLeave);
       el.innerHTML = '';
     },
   };

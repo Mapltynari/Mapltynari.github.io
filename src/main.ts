@@ -10,7 +10,7 @@ import type { CertKey, ProjectId, ProjectTabId } from './content';
 import { renderDimDivider } from './ui/dom';
 import { initTheme } from './ui/theme';
 import { initCrosshair } from './ui/crosshair';
-import { playHeroDrumRoll } from './ui/hero-drum';
+import { playHeroDrumRoll, waitForDisplayFonts } from './ui/hero-drum';
 import { initTitleBlockNav, renderTitleBlockNav } from './ui/titleblock';
 import { lightbox } from './ui/lightbox';
 import { ProjectDrawer } from './ui/project-drawer';
@@ -168,10 +168,11 @@ function bootstrap(): void {
     });
   }
 
-  // Run cinematic parametric involute gear intro first; start zero-dep mechanical drum roll
-  // immediately upon reveal, and defer GSAP/Lenis + hero mechanism across separate frames.
+  // Run cinematic parametric involute gear intro first; wait for preloaded display fonts so
+  // the mechanical drum roll runs with final metrics (0px horizontal font-swap jump), then defer GSAP/Lenis.
   const introRoot = document.getElementById('gear-intro-root') || document.body;
   void runGearIntro(introRoot).then(async () => {
+    await waitForDisplayFonts();
     playHeroDrumRoll();
 
     const [{ mountHeroMechanism }, { initKineticScroll }, { initKineticChoreography, playHeroEntrance }] =

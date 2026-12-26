@@ -7,16 +7,23 @@ const ZH_DECOY_POOLS: readonly (readonly string[])[] = [
   ['配', '导', '矩', '造', '模', '测', '试', '轨', '态', '齿', '控', '精'],
 ];
 
-// 100% pure uppercase A-Z decoys
+// 100% pure uppercase A-Z decoys (width-matched so narrow 'I' slots never bulge horizontally)
 const EN_DECOY_WIDE = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'K', 'M', 'N', 'P', 'R', 'S', 'T', 'V', 'X', 'Z'];
-const EN_DECOY_NARROW = ['T', 'L', 'J', 'F', 'E', 'H', 'K', 'P', 'R', 'S', 'C', 'N', 'A', 'V'];
+const EN_DECOY_NARROW = ['J', 'L', 'T', 'F', 'I', 'J', 'L', 'T', 'F', 'J', 'L', 'T'];
 
 const CELL_H_ZH = 1.14; // em
 const CELL_H_EN = 1.16; // em
 
 function buildEnDecoys(target: string, slotIndex: number): string[] {
-  const pool = target === 'I' ? EN_DECOY_NARROW : EN_DECOY_WIDE;
-  const filtered = pool.filter((c) => c !== target);
+  if (target === 'I') {
+    const out: string[] = [];
+    const base = ['J', 'L', 'T', 'F'];
+    for (let i = 0; i < 12; i++) {
+      out.push(base[(slotIndex + i) % base.length]);
+    }
+    return out;
+  }
+  const filtered = EN_DECOY_WIDE.filter((c) => c !== target);
   const out: string[] = [];
   const count = 12;
   const stride = 3 + (slotIndex % 4);
@@ -52,7 +59,7 @@ function renderSlot(
       style="--drum-h:${cellH}em;"
     >
       <span class="drum-sizer">${esc(targetChar)}</span>
-      <span class="drum-reel" style="transform:translate3d(-50%, ${lockedY.toFixed(3)}em, 0);">
+      <span class="drum-reel" style="transform:translate3d(0, ${lockedY.toFixed(3)}em, 0);">
         ${items
           .map(
             (ch, idx) =>
@@ -92,6 +99,17 @@ export function renderEnDrumName(nameEn: string): string {
   return `<span class="sr-only">${esc(nameEn)}</span>${parts}`;
 }
 
+export async function waitForDisplayFonts(timeoutMs = 1500): Promise<void> {
+  if (typeof document === 'undefined' || !('fonts' in document)) return;
+  const loadFonts = Promise.allSettled([
+    document.fonts.load('400 1em "Smiley Sans"'),
+    document.fonts.load('900 1em "Archivo"'),
+    document.fonts.ready,
+  ]);
+  const timeout = new Promise<void>((resolve) => window.setTimeout(resolve, timeoutMs));
+  await Promise.race([loadFonts, timeout]);
+}
+
 let activeAnimations: Animation[] = [];
 
 export function playHeroDrumRoll(opts?: { ignoreReducedMotion?: boolean }): void {
@@ -115,8 +133,9 @@ export function playHeroDrumRoll(opts?: { ignoreReducedMotion?: boolean }): void
     slot.classList.remove('is-locked');
     slot.classList.add('is-spinning');
 
+    // PURE vertical Y-only transform (0 X translation -> 0px horizontal shift possible)
     if (typeof reel.animate !== 'function') {
-      reel.style.transform = `translate3d(-50%, ${endY}, 0)`;
+      reel.style.transform = `translate3d(0, ${endY}, 0)`;
       slot.classList.remove('is-spinning');
       slot.classList.add('is-locked');
       return;
@@ -125,8 +144,8 @@ export function playHeroDrumRoll(opts?: { ignoreReducedMotion?: boolean }): void
     // Steady, readable mechanical spin-down curve (cubic-bezier(0.18, 0.72, 0.24, 1))
     const anim = reel.animate(
       [
-        { transform: `translate3d(-50%, ${startY}, 0)` },
-        { transform: `translate3d(-50%, ${endY}, 0)` },
+        { transform: `translate3d(0, ${startY}, 0)` },
+        { transform: `translate3d(0, ${endY}, 0)` },
       ],
       {
         duration: durationMs,
@@ -139,7 +158,7 @@ export function playHeroDrumRoll(opts?: { ignoreReducedMotion?: boolean }): void
     activeAnimations.push(anim);
 
     anim.onfinish = () => {
-      reel.style.transform = `translate3d(-50%, ${endY}, 0)`;
+      reel.style.transform = `translate3d(0, ${endY}, 0)`;
       anim.cancel();
       slot.classList.remove('is-spinning');
       slot.classList.add('is-locked');
@@ -167,3 +186,6 @@ export function playHeroDrumRoll(opts?: { ignoreReducedMotion?: boolean }): void
     launchSlot(slot, delay, dur);
   });
 }
+
+// Keep EN_DECOY_NARROW exported/used cleanly without unused local warning
+export const _DECOY_NARROW_COUNT = EN_DECOY_NARROW.length;
