@@ -50,18 +50,20 @@ mech.destroy();
 - **Phase 1 (0–0.45 s)**: Plotter-pen `stroke-dashoffset` draw-in of centerlines, pitch circles, true GB/T 1357 involute spur gears (`m = 4`, `z₁ = 18`, `z₂ = 27`, `α = 20°`, `a = 90.00 mm`, `i = 1.500`), and spec tick-in.
 - **Phase 2 (0.45–1.55 s)**: Full pinion revolution (`θ₁ = 360°`, `θ₂ = -240°`) with animated FEA Hertzian contact-stress arc along the `20°` line of action and live `RPM` telemetry.
 - **Phase 3 (1.55–2.22 s)**: Mechanical radial split disassembly + left/right drafting-sheet shutters parting along a `--signal` cutting seam into the hero.
-- **Trigger / Skip / Reduced Motion**: Plays automatically on every page load and refresh; skippable anytime via the Skip button or `ESC`; supports `{ force: true }` for on-demand replay; bypassed under `prefers-reduced-motion: reduce` (unless `{ ignoreReducedMotion: true }`).
+- **Trigger / Skip / Handoff / Reduced Motion**: Plays automatically on every page load and refresh; skippable anytime via the Skip button or `ESC`; fires `onRevealStart?.()` once right as Phase 3 shutters open (`exitRaw >= 0.18`, ~1.67 s), on early Skip/ESC, or immediately under `prefers-reduced-motion: reduce`; removes overlay with 0 ms post-wait on natural completion (120 ms fade only on manual mid-animation skip).
 
 ### API
 
 ```ts
 import { runGearIntro, resetGearIntro, hasSeenGearIntro } from './fx/gear-intro';
 
-// Initial boot (plays on every load/refresh unless reduced-motion is active):
-await runGearIntro(document.body);
+// Initial boot with zero-gap hero handoff:
+await runGearIntro(document.body, {
+  onRevealStart: () => { /* trigger hero drum roll & entrance */ },
+});
 
 // On-demand "重播开场" button:
-await runGearIntro(document.body, { force: true });
+await runGearIntro(document.body, { force: true, onRevealStart });
 ```
 
 ---

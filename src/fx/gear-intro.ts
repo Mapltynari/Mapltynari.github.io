@@ -37,6 +37,11 @@ export interface GearIntroOptions {
   freezeAt?: number;
   /** Ignore prefers-reduced-motion (only for explicit preview/testing). */
   ignoreReducedMotion?: boolean;
+  /**
+   * Fires once the instant Phase 3 shutters start parting (~1.67 s), on early Skip/ESC,
+   * or immediately under prefers-reduced-motion — enabling zero-gap hero handoff.
+   */
+  onRevealStart?: () => void;
 }
 
 const STYLE_ID = 'fx-gear-intro-styles';
@@ -451,6 +456,7 @@ export function runGearIntro(root: HTMLElement, opts: GearIntroOptions = {}): Pr
   const isFrozen = typeof freezeAt === 'number' && Number.isFinite(freezeAt);
 
   if (!isFrozen && !opts.ignoreReducedMotion && prefersReducedMotion()) {
+    opts.onRevealStart?.();
     return Promise.resolve();
   }
 
@@ -838,29 +844,44 @@ export function runGearIntro(root: HTMLElement, opts: GearIntroOptions = {}): Pr
 
     let rafId = 0;
     let finished = false;
+    let revealFired = false;
     const startTime = performance.now();
 
-    const cleanup = (mark = true) => {
+    const fireRevealOnce = () => {
+      if (revealFired) return;
+      revealFired = true;
+      opts.onRevealStart?.();
+    };
+
+    const cleanup = (mark = true, immediate = false) => {
       if (finished) return;
       finished = true;
       cancelAnimationFrame(rafId);
       window.removeEventListener('keydown', onKeyDown);
       if (mark && !isFrozen) markSeen(storageKey);
+      fireRevealOnce();
+      if (immediate) {
+        overlay.remove();
+        resolve();
+        return;
+      }
+      overlay.style.pointerEvents = 'none';
+      overlay.style.transitionDuration = '120ms';
       overlay.style.opacity = '0';
       window.setTimeout(() => {
         overlay.remove();
         resolve();
-      }, 160);
+      }, 120);
     };
 
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         e.preventDefault();
-        cleanup(true);
+        cleanup(true, false);
       }
     };
 
-    skipBtn.addEventListener('click', () => cleanup(true));
+    skipBtn.addEventListener('click', () => cleanup(true, false));
     window.addEventListener('keydown', onKeyDown);
 
     const applyFrame = (elapsedMs: number) => {
@@ -947,6 +968,10 @@ export function runGearIntro(root: HTMLElement, opts: GearIntroOptions = {}): Pr
       gear2Wrap.style.opacity = Math.max(0, 1 - exitEase * 1.05).toFixed(3);
 
       // Shutter split starts after initial cutting-seam flash
+      if (exitRaw >= 0.18 && !isFrozen) {
+        overlay.style.pointerEvents = 'none';
+        fireRevealOnce();
+      }
       const seamGrow = Math.min(1, exitRaw / 0.25);
       const shutterSlide = exitRaw <= 0.14 ? 0 : servoEase((exitRaw - 0.14) / 0.86);
       seam.style.opacity = exitRaw > 0 && exitRaw < 0.45 ? (1 - exitRaw / 0.45).toFixed(3) : '0';
@@ -986,11 +1011,7 @@ export function runGearIntro(root: HTMLElement, opts: GearIntroOptions = {}): Pr
       const elapsed = now - startTime;
       applyFrame(elapsed);
       if (elapsed >= TOTAL_MS) {
-        finished = true;
-        window.removeEventListener('keydown', onKeyDown);
-        markSeen(storageKey);
-        overlay.remove();
-        resolve();
+        cleanup(true, true);
         return;
       }
       rafId = requestAnimationFrame(tick);

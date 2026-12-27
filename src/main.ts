@@ -24,9 +24,89 @@ import { renderInternshipSection } from './sections/internship';
 import { renderContactSection } from './sections/contact';
 
 import { resetGearIntro, runGearIntro } from './fx/gear-intro';
+import type { HeroMechanismHandle } from './fx/hero-mechanism';
 import { mountModelExploder } from './fx/model-exploder';
 
-let replayHeroEntrance: (() => void) | null = null;
+type HeroMechModule = typeof import('./fx/hero-mechanism');
+type KineticScrollModule = typeof import('./ui/kinetic-scroll');
+type ChoreographyModule = typeof import('./ui/choreography');
+
+let fontsSettled = false;
+let fontsReady: Promise<void> = Promise.resolve();
+let mechModP: Promise<HeroMechModule> | null = null;
+let scrollModP: Promise<KineticScrollModule> | null = null;
+let choreoModP: Promise<ChoreographyModule> | null = null;
+let choreoMod: ChoreographyModule | null = null;
+let heroMech: HeroMechanismHandle | null = null;
+let heroMechMounted = false;
+let warmTimer = 0;
+let introRunning = false;
+
+function scheduleIdle(fn: () => void, timeout = 350): void {
+  const ric = (
+    window as Window & {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+    }
+  ).requestIdleCallback;
+  if (typeof ric === 'function') {
+    ric(fn, { timeout });
+  } else {
+    window.setTimeout(fn, 32);
+  }
+}
+
+function ensureWarmModules(): void {
+  if (warmTimer) {
+    window.clearTimeout(warmTimer);
+    warmTimer = 0;
+  }
+
+  if (!mechModP) {
+    mechModP = import('./fx/hero-mechanism');
+    void mechModP.then(({ mountHeroMechanism }) => {
+      if (heroMechMounted) return;
+      requestAnimationFrame(() => {
+        if (heroMechMounted) return;
+        const heroEl = document.getElementById('sheet-hero') ?? undefined;
+        const heroMechRoot = document.getElementById('hero-mechanism-root');
+        if (!heroMechRoot) return;
+        heroMechMounted = true;
+        heroMech = mountHeroMechanism(heroMechRoot, { interactionRoot: heroEl });
+      });
+    });
+  }
+
+  if (!scrollModP) {
+    scrollModP = import('./ui/kinetic-scroll');
+  }
+
+  if (!choreoModP) {
+    choreoModP = import('./ui/choreography');
+    void choreoModP.then((m) => {
+      choreoMod = m;
+    });
+  }
+}
+
+function triggerHeroReveal(opts?: { ignoreReducedMotion?: boolean }): void {
+  ensureWarmModules();
+
+  if (fontsSettled) {
+    playHeroDrumRoll(opts);
+  } else {
+    void fontsReady.then(() => {
+      playHeroDrumRoll(opts);
+    });
+  }
+
+  if (choreoMod) {
+    choreoMod.playHeroEntrance();
+  } else if (choreoModP) {
+    void choreoModP.then((m) => {
+      m.playHeroEntrance();
+    });
+  }
+}
 
 function renderApp(): void {
   const app = document.getElementById('app');
@@ -136,11 +216,21 @@ function bindGlobalActions(drawer: ProjectDrawer): void {
     // Replay Gear Intro Button (topbar [data-replay-intro] or footer #replay-intro-btn)
     const replayBtn = target.closest<HTMLButtonElement>('[data-replay-intro], #replay-intro-btn');
     if (replayBtn) {
+      if (introRunning) return;
+      introRunning = true;
       resetGearIntro();
       const introRoot = document.getElementById('gear-intro-root') || document.body;
-      void runGearIntro(introRoot, { force: true, ignoreReducedMotion: true }).then(() => {
-        playHeroDrumRoll({ ignoreReducedMotion: true });
-        replayHeroEntrance?.();
+      let revealed = false;
+      void runGearIntro(introRoot, {
+        force: true,
+        ignoreReducedMotion: true,
+        onRevealStart: () => {
+          if (revealed) return;
+          revealed = true;
+          triggerHeroReveal({ ignoreReducedMotion: true });
+        },
+      }).finally(() => {
+        introRunning = false;
       });
     }
   });
@@ -187,39 +277,48 @@ function bootstrap(): void {
     });
   }
 
-  // Run cinematic parametric involute gear intro first; wait for preloaded display fonts so
-  // the mechanical drum roll runs with final metrics (0px horizontal font-swap jump), then defer GSAP/Lenis.
+  // Pre-warm display fonts immediately (preloaded in index.html) so font metrics are
+  // settled long before the shutters open (0px horizontal shift, 0ms post-intro wait).
+  fontsSettled = false;
+  fontsReady = waitForDisplayFonts().finally(() => {
+    fontsSettled = true;
+  });
+
+  // Pipeline lazy hero/kinetic chunks during the 2.2s gear intro (scheduled after FCP)
+  // so the 3D robotic arm is ALREADY mounted & painted behind the opaque shutters and
+  // drum roll + KPIs fire synchronously the exact frame shutters start parting.
+  warmTimer = window.setTimeout(() => {
+    ensureWarmModules();
+  }, 260);
+
   const introRoot = document.getElementById('gear-intro-root') || document.body;
-  void runGearIntro(introRoot).then(async () => {
-    await waitForDisplayFonts();
-    playHeroDrumRoll();
-
-    const [{ mountHeroMechanism }, { initKineticScroll }, { initKineticChoreography, playHeroEntrance }] =
-      await Promise.all([
-        import('./fx/hero-mechanism'),
-        import('./ui/kinetic-scroll'),
-        import('./ui/choreography'),
-      ]);
-
-    replayHeroEntrance = playHeroEntrance;
-    playHeroEntrance();
-
-    requestAnimationFrame(() => {
-      const heroEl = document.getElementById('sheet-hero') ?? undefined;
-      const heroMechRoot = document.getElementById('hero-mechanism-root');
-      const heroMech = heroMechRoot
-        ? mountHeroMechanism(heroMechRoot, { interactionRoot: heroEl })
-        : null;
-
-      window.setTimeout(() => {
+  introRunning = true;
+  let initialRevealed = false;
+  void runGearIntro(introRoot, {
+    onRevealStart: () => {
+      if (initialRevealed) return;
+      initialRevealed = true;
+      triggerHeroReveal();
+    },
+  }).then(() => {
+    introRunning = false;
+    // Defer below-the-fold Lenis + ScrollTrigger setup to staggered idle frames
+    // so ScrollTrigger.refresh() never stalls shutter-split or drum-roll frames.
+    scheduleIdle(() => {
+      ensureWarmModules();
+      void scrollModP?.then(({ initKineticScroll }) => {
         initKineticScroll();
-        window.setTimeout(() => {
-          initKineticChoreography({
-            onHeroScroll: (progress) => heroMech?.setScrollPhase(progress),
-          });
-        }, 60);
-      }, 60);
-    });
+        requestAnimationFrame(() => {
+          scheduleIdle(() => {
+            void choreoModP?.then(({ initKineticChoreography }) => {
+              initKineticChoreography({
+                onHeroScroll: (progress) => heroMech?.setScrollPhase(progress),
+              });
+            });
+          }, 350);
+        });
+      });
+    }, 220);
   });
 }
 

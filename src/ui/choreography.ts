@@ -22,11 +22,16 @@ function animateNumericText(el: HTMLElement, durationMs = 780): void {
   requestAnimationFrame(tick);
 }
 
+let heroEntranceTl: gsap.core.Timeline | null = null;
+
 export function playHeroEntrance(): void {
   if (prefersReducedMotion()) return;
 
   const hero = document.getElementById('sheet-hero');
   if (!hero) return;
+
+  heroEntranceTl?.kill();
+  heroEntranceTl = null;
 
   const vdimLbl = hero.querySelector<HTMLElement>('.hero__vdim-lbl');
   const vdimLines = hero.querySelectorAll<HTMLElement>('.hero__vdim-line');
@@ -35,6 +40,7 @@ export function playHeroEntrance(): void {
   const heroCounters = hero.querySelectorAll<HTMLElement>('.hero-kpi [data-count-target]');
 
   const tl = gsap.timeline({ defaults: { ease: 'power3.out' } });
+  heroEntranceTl = tl;
 
   if (vdimLines.length > 0) {
     tl.fromTo(
