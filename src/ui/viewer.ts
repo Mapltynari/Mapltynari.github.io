@@ -8,13 +8,14 @@ export function renderImageViewer(
 ): string {
   if (images.length === 0) return '';
   const first = images[0];
+  const isFirstPortrait = first.height > first.width;
   const multi = images.length > 1;
   const payload = encodeURIComponent(JSON.stringify(images));
   const code = opts.code || 'DWG // FIG';
   const viewTag = opts.cover ? 'VIEW A · PROTOTYPE' : 'VIEW A · RENDER';
 
   return `
-    <div class="viewer${opts.cover ? ' viewer--cover' : ''}" data-viewer data-items="${payload}" data-code="${esc(code)}" data-index="0">
+    <div class="viewer" data-viewer data-items="${payload}" data-code="${esc(code)}" data-index="0">
       <button type="button" class="viewer__main" data-viewer-zoom aria-label="放大查看：${esc(first.alt || first.cap)}">
         <span class="viewer__hud viewer__hud--tl mono" aria-hidden="true">${esc(viewTag)}</span>
         <span class="viewer__hud viewer__hud--tr mono" data-viewer-dim aria-hidden="true">${first.width} × ${first.height} PX</span>
@@ -22,7 +23,7 @@ export function renderImageViewer(
         <i class="viewer__crop viewer__crop--tr" aria-hidden="true"></i>
         <i class="viewer__crop viewer__crop--bl" aria-hidden="true"></i>
         <i class="viewer__crop viewer__crop--br" aria-hidden="true"></i>
-        <img src="${esc(first.src)}" alt="${esc(first.alt || first.cap)}" width="${first.width}" height="${first.height}" loading="lazy" />
+        <img class="${isFirstPortrait ? 'viewer__img--portrait' : ''}" src="${esc(first.src)}" alt="${esc(first.alt || first.cap)}" width="${first.width}" height="${first.height}" loading="lazy" />
       </button>
       <div class="viewer__bar">
         <span class="viewer__cap" data-viewer-cap>${esc(first.cap)}</span>
@@ -87,6 +88,7 @@ export function bindImageViewers(container: HTMLElement): void {
         mainImg.alt = item.alt || item.cap;
         mainImg.width = item.width;
         mainImg.height = item.height;
+        mainImg.classList.toggle('viewer__img--portrait', item.height > item.width);
       }
       if (dimEl && item) {
         dimEl.textContent = `${item.width} × ${item.height} PX`;

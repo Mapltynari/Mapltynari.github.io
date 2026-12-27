@@ -312,7 +312,7 @@
   align-items: center;
   justify-content: center;
   width: 100%;
-  padding: 34px 28px 22px;
+  padding: 40px 20px 18px;
   background-color: var(--paper-2);
   background-image:
     linear-gradient(to right, var(--grid-major) 1px, transparent 1px),
@@ -331,8 +331,9 @@
   font-size: 0.68rem;
   font-weight: 700;
   letter-spacing: 0.08em;
+  line-height: 1.3;
   color: var(--ink-2);
-  background: color-mix(in srgb, var(--paper) 88%, transparent);
+  background: color-mix(in srgb, var(--paper) 92%, transparent);
   padding: 2px 7px;
   border: 1px solid var(--rule-strong);
   pointer-events: none;
@@ -389,8 +390,9 @@
 
 .viewer__main img {
   width: auto;
+  height: auto;
   max-width: 100%;
-  max-height: 310px;
+  max-height: clamp(280px, 50vh, 480px);
   object-fit: contain;
   margin: 0 auto;
   border: 1px solid var(--rule-strong);
@@ -398,16 +400,8 @@
   box-shadow: 0 2px 14px rgba(20, 22, 26, 0.08);
 }
 
-.viewer--cover .viewer__main {
-  padding: 0;
-}
-
-.viewer--cover .viewer__main img {
-  width: 100%;
-  max-height: 330px;
-  object-fit: cover;
-  border: 0;
-  box-shadow: none;
+.viewer__main img.viewer__img--portrait {
+  max-height: clamp(280px, 40vh, 340px);
 }
 
 .viewer__bar {
