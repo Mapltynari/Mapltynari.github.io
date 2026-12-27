@@ -644,9 +644,12 @@ function injectStyles(): void {
 .fx-hmech {
   position: relative;
   width: 100%;
+  min-width: 0;
   display: flex;
   flex-direction: column;
   gap: 5px;
+  container-type: inline-size;
+  contain: layout style;
   color: var(--ink, #14161A);
   font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
   font-variant-numeric: tabular-nums;
@@ -658,16 +661,31 @@ function injectStyles(): void {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
+  height: 16px;
+  min-height: 16px;
+  max-height: 16px;
+  line-height: 16px;
   font-size: 9.5px;
   letter-spacing: 0.06em;
   color: var(--ink-2, #5B5F66);
-  line-height: 1.2;
+  flex-wrap: nowrap;
+  white-space: nowrap;
+  overflow: hidden;
+  contain: layout style;
+}
+
+.fx-hmech-title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .fx-hmech-live {
   display: inline-flex;
   align-items: center;
   gap: 5px;
+  flex: none;
   color: var(--signal-text, #A83200);
   font-weight: 700;
   white-space: nowrap;
@@ -698,32 +716,82 @@ function injectStyles(): void {
 
 .fx-hmech-readout {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
   justify-content: space-between;
-  gap: 4px 8px;
+  gap: 6px;
+  height: 22px;
+  min-height: 22px;
+  max-height: 22px;
   padding-top: 4px;
+  box-sizing: border-box;
   border-top: 1px dashed var(--rule, rgba(20,22,26,0.16));
   font-size: 9px;
+  line-height: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  contain: layout style;
   color: var(--ink-2, #5B5F66);
 }
 
+.fx-hmech-readout > span {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
 .fx-hmech-readout b {
+  display: inline-block;
+  text-align: right;
   color: var(--ink, #14161A);
   font-weight: 600;
 }
 
+.fx-hmech-readout b[data-s-j1],
+.fx-hmech-readout b[data-s-j2],
+.fx-hmech-readout b[data-s-j3] {
+  min-width: 5ch;
+}
+
+.fx-hmech-readout b[data-s-tcp] {
+  min-width: 16ch;
+}
+
 .fx-hmech-readout .ra-state {
-  padding: 0 5px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 54px;
+  height: 15px;
+  flex: none;
+  padding: 0;
+  box-sizing: border-box;
   border: 1px solid var(--signal, #FF4F00);
   color: var(--signal-text, #A83200);
   font-weight: 700;
   font-size: 8.5px;
+  line-height: 1;
+  text-align: center;
 }
 
 .fx-hmech-readout .ra-state.is-hot {
   background: var(--signal, #FF4F00);
   color: var(--signal-ink, #14161A);
+}
+
+@container (max-width: 360px) {
+  .fx-hmech-readout {
+    font-size: 8.5px;
+    gap: 5px;
+  }
+  .fx-hmech-j3 {
+    display: none;
+  }
+}
+
+@container (max-width: 270px) {
+  .fx-hmech-j2 {
+    display: none;
+  }
 }
 `;
   document.head.appendChild(style);
@@ -748,7 +816,7 @@ export function mountHeroMechanism(
   const topBar = document.createElement('div');
   topBar.className = 'fx-hmech-bar';
   topBar.innerHTML = `
-    <span>KINEMATIC // 3D 4-DOF SORTING CELL · IK</span>
+    <span class="fx-hmech-title">KINEMATIC // 3D 4-DOF SORTING CELL · IK</span>
     <span class="fx-hmech-live"><i class="fx-hmech-dot"></i>${reduceMotion ? 'STATIC 3D' : 'LIVE 3D'}</span>
   `;
 
@@ -761,10 +829,10 @@ export function mountHeroMechanism(
   const readout = document.createElement('div');
   readout.className = 'fx-hmech-readout';
   readout.innerHTML = `
-    <span>J1 <b data-s-j1>-042°</b></span>
-    <span>J2 <b data-s-j2>+056°</b></span>
-    <span>J3 <b data-s-j3>-078°</b></span>
-    <span>TCP <b data-s-tcp>(+042,-28,+088)</b></span>
+    <span class="fx-hmech-j1">J1 <b data-s-j1>-042°</b></span>
+    <span class="fx-hmech-j2">J2 <b data-s-j2>+056°</b></span>
+    <span class="fx-hmech-j3">J3 <b data-s-j3>-078°</b></span>
+    <span class="fx-hmech-tcp">TCP <b data-s-tcp>(+042,-028,+088)</b></span>
     <span class="ra-state is-hot" data-s-st>SORT-B</span>
   `;
   const j1El = readout.querySelector('[data-s-j1]') as HTMLElement;

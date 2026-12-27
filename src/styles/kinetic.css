@@ -395,10 +395,12 @@
   opacity: 1 !important;
   pointer-events: auto;
   min-height: 215px;
+  min-width: 0;
   width: 100%;
   display: flex;
   align-items: center;
   justify-content: center;
+  contain: layout style;
 }
 
 .hero__mech-bay svg,
