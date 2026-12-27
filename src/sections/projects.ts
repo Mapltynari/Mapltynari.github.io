@@ -31,8 +31,12 @@ function renderProjectCard(
   tabLabels: Record<ProjectTabId, string>,
 ): string {
   const cover = project.hero ?? project.overviewImages?.[0] ?? null;
-  const isChartCard = !project.hero;
-  const extraCharts = isChartCard ? (project.overviewImages ?? []).slice(1, 4) : [];
+  const isChartCard = !project.hero || project.id === 'innov';
+  const extraCharts = isChartCard
+    ? project.hero
+      ? (project.heroMore ?? []).slice(0, 3)
+      : (project.overviewImages ?? []).slice(1, 4)
+    : [];
   const specs = project.specs ?? [];
 
   const imgFitClass = isChartCard

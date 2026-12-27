@@ -964,53 +964,187 @@ export const PROJECTS: readonly Project[] = [
     id: 'innov',
     no: '03',
     name: '省级大学生创新训练项目',
-    sub: 'Diamond 骨架—Gyroid 基体复合 TPMS 点阵结构压缩吸能研究',
+    sub: 'Gyroid–Diamond 复合 TPMS 点阵局部拓扑非加性压缩响应研究',
+    meta: 'Non-additive effects of local topology modifications on the compressive response of hybrid Gyroid–Diamond sheet lattices',
     badge: '省级',
-    hero: null,
-    overviewImages: [
+    hero: {
+      src: './assets/img/innov/paper-fig1-blend.webp',
+      cap: '公式重建的混合 TPMS 构型：纯 Gyroid (B0)、纯 Diamond (B1)、平面混合 (B2)、复合构型 F21 及其 y = 0 截面与 B2 过渡权重曲线（5×5×5 单元域，50% 采样体积分数）',
+      alt: 'Gyroid–Diamond 混合 TPMS 构型重建与截面过渡曲线（Fig. 1）',
+      width: 1530,
+      height: 1221,
+    },
+    heroWide: false,
+    heroMore: [
       {
-        src: './assets/img/innov/ranking.webp',
-        cap: '11 个模型（不含 F21）RD 归一化承载、EA50 排名与承载—稳定性 Pareto 对比（阶段性确定性仿真）',
-        alt: '11 个模型（不含 F21）RD 归一化承载、EA50 排名与承载—稳定性 Pareto 对比（阶段性确定性仿真）',
-        width: 3802,
-        height: 2925,
+        src: './assets/img/innov/paper-fig2-features.webp',
+        cap: '5 类局部 Diamond 富集特征区域（w ≥ 0.50）：F01 中心柱 V、F02 中心十字连筋 H、F03 四角柱 C、F04 两层外围连筋 R、F05 双斜撑 X 及 F31 全特征激活',
+        alt: '5 类局部 Diamond 富集特征与全激活 F31（Fig. 2）',
+        width: 1431,
+        height: 920,
       },
       {
-        src: './assets/img/innov/concept.webp',
-        cap: 'F13 / F19 / F20 Diamond 控制区域构型示意（非应力云图）',
-        alt: 'F13 / F19 / F20 Diamond 控制区域构型示意（非应力云图）',
-        width: 4579,
-        height: 1863,
+        src: './assets/img/innov/paper-fig9-cxr.webp',
+        cap: '角柱 C 对外围连筋 R 压缩功增量的非加性调制：7 个主分析背景中 6 个呈负交互，V+X 背景出现符号反转（含线性相对密度归一化与 8 组背景对照表）',
+        alt: '角柱 C 与外围连筋 R 的压缩功交互对比（Fig. 9）',
+        width: 1660,
+        height: 1238,
       },
       {
-        src: './assets/img/innov/retention.webp',
-        cap: 'F19 以局部 D 场控制保留了纯 Diamond 的大部分承载与吸能表现（阶段性仿真结果）',
-        alt: 'F19 以局部 D 场控制保留了纯 Diamond 的大部分承载与吸能表现（阶段性仿真结果）',
-        width: 4478,
-        height: 1747,
-      },
-      {
-        src: './assets/img/innov/contrast.webp',
-        cap: '成对构型对比：含外围环 R 的设计承载与吸能均高于含斜向 X 的设计',
-        alt: '成对构型对比：含外围环 R 的设计承载与吸能均高于含斜向 X 的设计',
-        width: 5378,
-        height: 2004,
+        src: './assets/img/innov/paper-fig10-curves.webp',
+        cap: 'V+X 四构型（F09 / F21 / F20 / F29）全行程压缩反力、累积压缩功与交互偏差 I_W 演化曲线（20% 名义应变后累积 85.7% 净交互偏差）',
+        alt: 'V+X 四构型压缩反力、累积压缩功与交互偏差曲线（Fig. 10）',
+        width: 1800,
+        height: 775,
       },
     ],
     role: '项目负责人',
-    roleLine: '负责仿真部分。',
-    tabs: ['overview', 'sim', 'role'],
-    lead: '负责项目中的仿真分析工作，通过仿真对比多种构型的承载与吸能表现，并整理对比图表。',
-    bullets: [
-      '负责项目中的仿真分析工作',
-      '通过仿真对比多种构型的承载与吸能表现',
-      '整理排名与成对构型对比图表',
+    roleLine: '负责仿真部分，开展有限元压缩仿真、构型对比与交互效应数据分析。',
+    tabs: ['overview', 'design', 'sim', 'role'],
+    lead: '围绕“同一局部 Diamond 拓扑强化在不同周围 Gyroid–Diamond 混合点阵布局下是否产生相同压缩做功增量”这一问题，独立变化 5 类局部富集区域（V / H / C / R / X），基于 2⁵ 全因子设计（共 34 构型、33 个主分析构型）与 10 对特征 70 组四构型对比，通过位移控制有限元单轴压缩仿真量化了局部拓扑修改的非加性效应。',
+    status:
+      '研究进展：已形成英文论文手稿（Non-additive effects of local topology modifications on the compressive response of hybrid Gyroid–Diamond sheet lattices），仿真与交互效应分析已完成。',
+    specs: [
+      {
+        value: '34 / 33',
+        label: '2⁵ 全因子与基准总构型 / 主分析构型（相对密度 50.27%–52.06%）',
+      },
+      {
+        value: '70 组 / 10 对',
+        label: '主分析四构型交互对比 / 覆盖全部双特征对（C×R 在 6/7 背景下负交互）',
+      },
+      {
+        value: '+8.9% → −5.3%',
+        label: 'V+X 背景 49.98% 应变处加入外围连筋 R：无角柱 C 增功、有 C 反降功',
+      },
+      {
+        value: '−13.0% / ≈86%',
+        label: 'F29 相对加性参考值的压缩功偏差 / 20% 应变后累积占比（85.7%）',
+      },
     ],
-    tools: ['Abaqus', 'Ansys', '仿真分析', '结构吸能'],
+    bullets: [
+      '在 5×5×5 周期隐式混合场中独立组合 5 类局部 Diamond 富集特征（V/H/C/R/X），34 个构型相对密度控制在 50.27%–52.06%',
+      '通过 10 对特征 70 组四构型对比，发现角柱 C × 外围连筋 R 在 V+X 背景下出现明显符号反转（+80.23 → −48.31 模型能量单位），F29 低于加性参考 13.0%',
+      '解析混合重叠度 G_CR 在全部 8 组背景中均为 2.117 个百分点，证明几何重叠无法单独预测大变形压缩功交互（85.7% 净偏差在 20% 应变后累积）',
+    ],
+    tools: ['Abaqus/Explicit', 'TPMS 隐式建模', '2⁵ 全因子设计', '非线性仿真', '结构吸能'],
     duties: ['仿真分析'],
     facts: [
       { label: '项目', value: '省级大学生创新训练项目' },
       { label: '担任', value: '项目负责人' },
+      {
+        label: '英文手稿',
+        value:
+          'Non-additive effects of local topology modifications on the compressive response of hybrid Gyroid–Diamond sheet lattices',
+      },
+      {
+        label: '研究规模',
+        value:
+          '34 构型（33 主分析）· 10 对特征 70 组四构型对比 · Abaqus/Explicit 2024 单轴压缩（目标 50% 名义应变）',
+      },
+    ],
+    designChapters: [
+      {
+        title: '隐式场混合与 5 类局部特征（V / H / C / R / X）',
+        text: '在 [−2.5, 2.5]³（5×5×5 周期单元）无量纲设计域内，通过 Φ = (1 − w)φ_G + wφ_D 与实体约束 |Φ| ≤ t₀ 连续混合 Gyroid 与 Diamond 片状极小曲面。采用陡度为 10 的逻辑门函数 g(q_ij) = [1 + exp(−10 q_ij)]⁻¹ 及乘积并集规则 w = 1 − ∏(1 − w_i) 定义 5 类局部 Diamond 富集特征：中心柱 V（半径 0.45）、中心十字连筋 H、四角柱 C（半径 0.38，中心 |x| = |y| = 1.7）、两层外围连筋 R（z = ±0.75）与双斜撑平面 X，各特征在空间上允许交叠。',
+        images: [
+          {
+            src: './assets/img/innov/paper-fig1-blend.webp',
+            cap: '公式重建的纯 Gyroid (B0)、纯 Diamond (B1)、平面混合 (B2) 与复合构型 F21，以及 F21 的 y = 0 截面与 B2 沿 z 轴过渡权重曲线',
+            alt: '混合 TPMS 构型重建与截面过渡曲线（Fig. 1）',
+            width: 1530,
+            height: 1221,
+          },
+          {
+            src: './assets/img/innov/paper-fig2-features.webp',
+            cap: '5 类局部 Diamond 富集区域（w ≥ 0.50）：(a) F01 中心柱 V、(b) F02 中心十字连筋 H、(c) F03 四角柱 C、(d) F04 两层外围连筋 R、(e) F05 双斜撑 X、(f) F31 全特征激活',
+            alt: '5 类局部 Diamond 富集特征与 F31 全激活示意（Fig. 2）',
+            width: 1431,
+            height: 920,
+          },
+        ],
+      },
+      {
+        title: '2⁵ 全因子设计与相对密度控制（50.27%–52.06%）',
+        text: '5 因素两水平全因子设计共生成 32 个构型（含全关基准纯 Gyroid B0），再纳入纯 Diamond (B1) 与平面过渡混合 (B2) 扩展至 34 个构型；主分析涵盖 33 个构型（31 个因子点 + B1/B2，F26 因数值参数不同列入补充对比）。研究以 50% 相对密度为目标，基于 125 模型体积单位包络与初始积分点体积统计，34 个有限元模型相对密度实测范围为 50.27%–52.06%，并同步记录各构型初始实体体积加权的平均 Diamond 场权重。',
+        images: [
+          {
+            src: './assets/img/innov/paper-fig3-rd-matrix.webp',
+            cap: '全部 34 个构型的相对密度（50.27%–52.06%）与平均 Diamond 场权重分布，及 32 个 2⁵ 全因子构型（B0–F31）特征开关矩阵',
+            alt: '34 构型相对密度分布与 2⁵ 全因子特征矩阵（Fig. 3）',
+            width: 1782,
+            height: 1462,
+          },
+        ],
+      },
+      {
+        title: 'Abaqus/Explicit 2024 压缩模型与数值一致性校核',
+        text: '在 Abaqus/Explicit 2024 中建立单轴位移控制压缩模型：点阵试件采用 C3D4 四面体单元（V+X 与 F26 基准网格规模约 99.9 万–142.4 万单元），上下刚性压板采用 R3D4 单元；下压板全固定，上压板沿全局 −Y 方向加载至目标 50% 名义应变，由参考节点反力 −RF2 积分计算压缩功 W(ε)。以 H₀、E₀ 与步长 T_s 构建无量纲参考体系。10 个主分析算例在 5% 应变后的峰值动能/内能比 ALLKE/ALLIE 为 0.021%–0.046%，终点能量平衡 |ETOTAL/ALLWK| 为 0.007%–0.025%；F26 网格加密 +27.72%（1,459,742 单元）后初始刚度变化 −0.14%、50% 应变压缩功变化 −3.93%。',
+        images: [
+          {
+            src: './assets/img/innov/paper-fig4-fem-mesh.webp',
+            cap: 'Abaqus/Explicit 2024 单轴压缩有限元装配与网格：(a) 上刚性压板沿全局 −Y 位移加载与下压板全固定边界，(b) 试件整体网格，(c) 片状曲面三角化网格细节',
+            alt: '有限元压缩装配与 C3D4/R3D4 网格细节（Fig. 4）',
+            width: 1800,
+            height: 1149,
+          },
+        ],
+      },
+    ],
+    simChapters: [
+      {
+        title: '基准响应与 33 构型压缩功–载荷 CV 权衡',
+        text: '三个基准构型中，平面混合 B2 的初始刚度（742.5）、10%–40% 窗口平均载荷（389.3）与 50% 行程压缩功（947.7）均介于纯 Gyroid B0（693.5 / 359.8 / 872.9）与纯 Diamond B1（774.9 / 400.1 / 971.3）之间。在 33 构型主分析中，F21 取得最高未归一化压缩功（985.70 模型能量单位），分别高于 B0 12.93%、高于 B1 1.48%（线性相对密度归一化后相对 B1 的优势收窄至 0.35%），但同时对应最高的载荷变异系数 CV；功–CV 非支配（Pareto）构型在线性密度归一化前后分别为 13 个与 11 个。固定 V/H/C 将斜撑 X 替换为外围连筋 R 在全部 7 组主分析对比中均提升了压缩功（+21.31 至 +67.06 模型能量单位）。',
+        images: [
+          {
+            src: './assets/img/innov/paper-fig7-pareto.webp',
+            cap: '33 个主分析构型在 50% 行程下的压缩功与 10%–40% 名义应变载荷变异系数（CV）权衡对比：(a) 原始压缩功，(b) 线性相对密度归一化压缩功（空心标记为非支配集）',
+            alt: '压缩功与载荷 CV 权衡散点图（Fig. 7）',
+            width: 1800,
+            height: 1518,
+          },
+        ],
+      },
+      {
+        title: '10 对特征 70 组对比与 C × R 符号反转（+8.9% → −5.3%）',
+        text: '主分析完成了全部 10 对特征共 70 组四构型非加性交互对比 I_W = W₁₁ − W₁₀ − W₀₁ + W₀₀。针对外围连筋 R，加入角柱 C 在 7 个主分析背景中有 6 个降低了 R 的做功增量（I_W 跨度 −127.93 至 +95.62，线性密度归一化保持各背景符号不变）。在 V+X（中心柱 + 斜撑）背景下，49.98% 共同名义应变处：无角柱 C 时加入 R（F09 → F21，905.47 → 985.70）使压缩功提高 +80.23（+8.9%）；已有角柱 C 时加入相同 R（F20 → F29，908.59 → 860.28）反而使压缩功下降 −48.31（−5.3%）。组合构型 F29 低于加性预测参考值（988.81）128.54 模型能量单位（η_I = −13.0%），且 85.7%（≈86%）的净交互偏差在 20% 名义应变之后累积（20% 应变时 I_W 仅 −18.42，40% 应变达 −76.00，49.98% 达 −128.54）。',
+        images: [
+          {
+            src: './assets/img/innov/paper-fig9-cxr.webp',
+            cap: '角柱 C 开关状态下外围连筋 R 的压缩功增量对比：(a) 各背景增量变化，(b) 原始与线性相对密度归一化交互量 I_W，(c) 8 组背景对应构型与增量明细表',
+            alt: 'C×R 交互量与 8 组背景对比表（Fig. 9）',
+            width: 1660,
+            height: 1238,
+          },
+          {
+            src: './assets/img/innov/paper-fig10-curves.webp',
+            cap: 'V+X 四构型（F09 / F21 / F20 / F29）压缩历程：(a) 上压板反力 −RF2，(b) 共同应变区间累积压缩功，(c) C 关/开下 R 增量及交互偏差 I_W 演化',
+            alt: 'V+X 四构型压缩反力、压缩功与交互偏差演化曲线（Fig. 10）',
+            width: 1800,
+            height: 775,
+          },
+        ],
+      },
+      {
+        title: '塑性场演化与几何重叠度独立验证（G_CR = 2.117 个百分点）',
+        text: '在 14.65% 名义应变（第 27 帧，统一 PEEQ 色标 0–0.20）下，V+X 四构型外观轮廓接近但孔缘已出现斑片状塑性应变集中；F29 在约 25% 应变时已有 68.3% 初始实体体积 PEEQ > 0.05，40% 应变升至 87.7%，终点 98.8% 体积 PEEQ > 0.01，塑性耗散占终点外功的 70.8%。基于解析混合规则 I_w = −(1 − w_B) w_C w_R ≤ 0 计算可得，全部 8 组背景的平均几何重叠度 G_CR 均为 2.117 个百分点（包括交互符号完全相反的 V+X 与 V+H+X），表明几何重叠是设计场的固有属性，同一局部拓扑修改的做功增量必须在目标布局的大变形力学响应中具体评估。',
+        images: [
+          {
+            src: './assets/img/innov/paper-fig12-peeq.webp',
+            cap: '14.65% 名义应变（第 27 帧）下 V+X 四构型表面等效塑性应变（PEEQ）分布（共享色标 0–0.20，高于 0.20 截断显示）',
+            alt: '14.65% 应变下四构型表面 PEEQ 云图（Fig. 12）',
+            width: 1633,
+            height: 1278,
+          },
+          {
+            src: './assets/img/innov/paper-fig13-overlap.webp',
+            cap: '(a) z = 0.75 截面角柱 C 与外围连筋 R 掩膜重叠区（w ≥ 0.50），(b) F29 全试件超过指定 PEEQ 阈值的实体体积分数演化，(c) F29 全试件 PEEQ 空间分位数（P50 / P95 与 P1–P99 带）',
+            alt: 'C/R 几何重叠掩膜与 F29 全试件 PEEQ 体积分数及分位数演化（Fig. 13）',
+            width: 1796,
+            height: 809,
+          },
+        ],
+      },
     ],
     simFea: {
       intro:

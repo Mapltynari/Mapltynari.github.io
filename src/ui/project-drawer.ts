@@ -297,19 +297,13 @@ export class ProjectDrawer {
   }
 
   private renderSimTab(project: Project): string {
-    if (project.simFea) {
-      return `
-        <div style="display:flex;flex-direction:column;gap:18px;">
-          <p class="prose">${esc(project.simFea.intro)}</p>
-          ${renderFeaSwitcher(project.simFea.switcher)}
-        </div>
-      `;
-    }
-
     const chapters = project.simChapters ?? [];
-    if (chapters.length === 0) return '';
+    const hasChapters = chapters.length > 0;
+    const hasFea = Boolean(project.simFea);
+    if (!hasChapters && !hasFea) return '';
 
-    return `
+    const chaptersHtml = hasChapters
+      ? `
       <div class="chap" data-chap-group>
         <div class="chap-nav" role="tablist" aria-label="仿真章节">
           ${chapters
@@ -356,7 +350,29 @@ export class ProjectDrawer {
             .join('')}
         </div>
       </div>
-    `;
+    `
+      : '';
+
+    const feaHtml = project.simFea
+      ? `
+      <div style="display:flex;flex-direction:column;gap:16px;${hasChapters ? 'margin-top:28px;padding-top:24px;border-top:1px solid var(--ink);' : ''}">
+        ${
+          hasChapters
+            ? `
+          <div style="display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:8px;">
+            <span class="en-label" style="font-size:0.74rem;color:var(--signal-text);letter-spacing:0.08em;">// INTERACTIVE FEA CLOUD SWITCHER · 12 CONFIGS × 3 STRAIN STAGES</span>
+            <span class="mono" style="font-size:0.74rem;color:var(--ink-2);">Abaqus/Explicit · Mises Cloud</span>
+          </div>
+        `
+            : ''
+        }
+        <p class="prose">${esc(project.simFea.intro)}</p>
+        ${renderFeaSwitcher(project.simFea.switcher)}
+      </div>
+    `
+      : '';
+
+    return `${chaptersHtml}${feaHtml}`;
   }
 
   private renderVideoTab(project: Project): string {
