@@ -62,7 +62,7 @@ export function renderContactSection(edu: EducationData, site: SiteMeta): string
               <a class="dwg-btn" href="mailto:${esc(site.email)}">发送邮件 ↗</a>
               <a class="dwg-btn" href="${esc(telHref)}">拨打电话 ↗</a>
               <button type="button" class="dwg-btn dwg-btn--ghost" id="replay-intro-btn">
-                重播齿轮开场 ↻
+                重播激活开场 ↻
               </button>
             </div>
             <div class="copy-toast" id="copy-toast" role="status" aria-live="polite"></div>

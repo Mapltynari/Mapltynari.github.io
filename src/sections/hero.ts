@@ -56,9 +56,9 @@ export function renderTopBar(site: SiteMeta): string {
         </nav>
 
         <div class="dwg-topbar__tools">
-          <button type="button" class="topbar-replay" data-replay-intro title="重新播放参数化渐开线齿轮开场动画">
+          <button type="button" class="topbar-replay" data-replay-intro title="重新播放机械激活机构开场动画">
             <span class="topbar-replay__icon" aria-hidden="true">▶</span>
-            <span class="topbar-replay__txt">齿轮开场</span>
+            <span class="topbar-replay__txt">激活开场</span>
           </button>
           <button type="button" class="theme-toggle" data-theme-toggle aria-pressed="false" title="切换亮色制图纸 / 暗色蓝图主题">
             <span class="theme-toggle__swatch" aria-hidden="true"></span>

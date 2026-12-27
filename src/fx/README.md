@@ -45,12 +45,12 @@ mech.destroy();
 
 ---
 
-## 2. `src/fx/gear-intro.ts` — 3-Phase Cinematic Involute Gear Intro
+## 2. `src/fx/gear-intro.ts` — 4-Phase Key-Drop Mechanical Activation Intro
 
-- **Phase 1 (0–0.45 s)**: Plotter-pen `stroke-dashoffset` draw-in of centerlines, pitch circles, true GB/T 1357 involute spur gears (`m = 4`, `z₁ = 18`, `z₂ = 27`, `α = 20°`, `a = 90.00 mm`, `i = 1.500`), and spec tick-in.
-- **Phase 2 (0.45–1.55 s)**: Full pinion revolution (`θ₁ = 360°`, `θ₂ = -240°`) with animated FEA Hertzian contact-stress arc along the `20°` line of action and live `RPM` telemetry.
-- **Phase 3 (1.55–2.22 s)**: Mechanical radial split disassembly + left/right drafting-sheet shutters parting along a `--signal` cutting seam into the hero.
-- **Trigger / Skip / Handoff / Reduced Motion**: Plays automatically on every page load and refresh; skippable anytime via the Skip button or `ESC`; fires `onRevealStart?.()` once right as Phase 3 shutters open (`exitRaw >= 0.18`, ~1.67 s), on early Skip/ESC, or immediately under `prefers-reduced-motion: reduce`; removes overlay with 0 ms post-wait on natural completion (120 ms fade only on manual mid-animation skip).
+- **Phase 1 (0.00–0.48 s)**: Signal-orange chamfered Activation Block (`ACT·01`) drops under gravity down a vertical machined guide chute onto a spring-supported rack plunger head, emitting a concentric CAD impact ring (`⊕ ENGAGED`) and flipping status `STANDBY → ACTIVATED`.
+- **Phase 2 (0.42–1.24 s)**: Vertical toothed rack plunges (`s: 0 → 42.0 mm`), compressing a 6.5-coil helical spring while driving a true GB/T 1357 involute pinion (`z₁ = 14`) with exact zero-slip pitch-line kinematics (`Δθ₁ = -Δs / r₁`) and meshing flywheel gear (`z₂ = 24`) with a pulsing FEA Hertzian contact-stress flare (`σH`), before a side detent latch snaps shut (`LOCKED`).
+- **Phase 3 (1.22–2.02 s)**: Flywheel torque revolution (`DRIVE`) with live RPM ramp, angular sweep arc, and output cam lobe striking the right-hand spring-loaded release pawl (`RELEASE`).
+- **Phase 4 (2.00–2.65 s)**: Mechanical axial split + left/right drafting-sheet shutters parting along a `--signal` cutting seam; fires `onRevealStart?.()` once right as shutters open (`exitRaw >= 0.18`, ~2.12 s), removes overlay with 0 ms post-wait on natural completion (120 ms fade only on manual early `Skip`/`ESC`), and bypasses immediately under `prefers-reduced-motion: reduce`.
 
 ### API
 
@@ -62,7 +62,7 @@ await runGearIntro(document.body, {
   onRevealStart: () => { /* trigger hero drum roll & entrance */ },
 });
 
-// On-demand "重播开场" button:
+// On-demand "激活开场" replay button:
 await runGearIntro(document.body, { force: true, onRevealStart });
 ```
 
