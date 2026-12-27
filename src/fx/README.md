@@ -45,12 +45,11 @@ mech.destroy();
 
 ---
 
-## 2. `src/fx/gear-intro.ts` — 4-Phase Key-Drop Mechanical Activation Intro
+## 2. `src/fx/gear-intro.ts` — Rack-Coupled Key-Drop Mechanical Activation Intro
 
-- **Phase 1 (0.00–0.48 s)**: Signal-orange chamfered Activation Block (`ACT·01`) drops under gravity down a vertical machined guide chute onto a spring-supported rack plunger head, emitting a concentric CAD impact ring (`⊕ ENGAGED`) and flipping status `STANDBY → ACTIVATED`.
-- **Phase 2 (0.42–1.24 s)**: Vertical toothed rack plunges (`s: 0 → 42.0 mm`), compressing a 6.5-coil helical spring while driving a true GB/T 1357 involute pinion (`z₁ = 14`) with exact zero-slip pitch-line kinematics (`Δθ₁ = -Δs / r₁`) and meshing flywheel gear (`z₂ = 24`) with a pulsing FEA Hertzian contact-stress flare (`σH`), before a side detent latch snaps shut (`LOCKED`).
-- **Phase 3 (1.22–2.02 s)**: Flywheel torque revolution (`DRIVE`) with live RPM ramp, angular sweep arc, and output cam lobe striking the right-hand spring-loaded release pawl (`RELEASE`).
-- **Phase 4 (2.00–2.65 s)**: Mechanical axial split + left/right drafting-sheet shutters parting along a `--signal` cutting seam; fires `onRevealStart?.()` once right as shutters open (`exitRaw >= 0.18`, ~2.12 s), removes overlay with 0 ms post-wait on natural completion (120 ms fade only on manual early `Skip`/`ESC`), and bypasses immediately under `prefers-reduced-motion: reduce`.
+- **Phase 1 (0.00–0.38 s)**: Signal-orange chamfered Activation Block (`ACT·01`) drops under gravity (`t²`) down a vertical machined guide chute onto a spring-supported rack plunger head, emitting concentric CAD impact rings (`⊕ ENGAGED`) and flipping status `STANDBY → ACTIVATED`.
+- **Phase 2 (0.38–2.02 s, 1.64 s continuous stroke)**: Vertical 20° toothed rack plunges continuously (`s: 0 → 63.0 mm`), compressing a 6-coil helical spring while driving parametric involute pinion `z₁ = 12` and flywheel gear `z₂ = 20` in strict zero-slip kinematic lockstep (`θ₁(t) = -s(t) / r₁`, `θ₂(t) = -(z₁ / z₂) · θ₁(t)`, `σH MESH` contact stress glow proportional to `|ds/dt|`). At bottom dead center (`s = 63.0 mm`, `RPM = 0`), the side detent snaps `LOCKED` and the flywheel cam striker arrives at `0°` to kick open the right-hand `RELEASE PAWL` (`RELEASE`).
+- **Phase 3 (1.98–2.58 s)**: Mechanical axial split + left/right drafting-sheet shutters parting along a `--signal` cutting seam; fires `onRevealStart?.()` once right as shutters open (`exitRaw >= 0.18`, ~2.09 s), removes overlay with 0 ms post-wait on natural completion (120 ms fade only on manual early `Skip`/`ESC`), and bypasses immediately under `prefers-reduced-motion: reduce`.
 
 ### API
 
