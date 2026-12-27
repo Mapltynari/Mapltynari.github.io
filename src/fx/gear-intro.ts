@@ -12,8 +12,8 @@
  *   radially along the center-distance axis while left/right drafting-sheet shutters part
  *   along a vivid --signal cutting seam to reveal the hero underneath.
  *
- * - Skippable via button or ESC
- * - Plays once per visitor via localStorage; supports `{ force: true }` for on-demand replay
+ * - Skippable anytime via button or ESC
+ * - Plays automatically on every page load / refresh (supports `{ force: true }` for on-demand replay)
  * - Disabled under `prefers-reduced-motion: reduce` (unless `{ ignoreReducedMotion: true }`)
  * - Styled exclusively via CSS custom properties (--paper, --ink, --ink-2, --rule,
  *   --signal, --signal-text, --signal-ink, --fea-1..5).
@@ -442,8 +442,8 @@ function prepDrawable(el: SVGGeometryElement): DrawableStroke {
 
 /**
  * Runs the 3-phase parametric involute spur-gear opening sequence inside `root`.
- * Resolves once the sequence finishes, is skipped, or is bypassed via
- * localStorage / prefers-reduced-motion.
+ * Plays automatically on every page load/refresh; resolves once the sequence
+ * finishes, is skipped via button/ESC, or is bypassed under prefers-reduced-motion.
  */
 export function runGearIntro(root: HTMLElement, opts: GearIntroOptions = {}): Promise<void> {
   const storageKey = opts.storageKey ?? GEAR_INTRO_STORAGE_KEY;
@@ -451,9 +451,6 @@ export function runGearIntro(root: HTMLElement, opts: GearIntroOptions = {}): Pr
   const isFrozen = typeof freezeAt === 'number' && Number.isFinite(freezeAt);
 
   if (!isFrozen && !opts.ignoreReducedMotion && prefersReducedMotion()) {
-    return Promise.resolve();
-  }
-  if (!isFrozen && !opts.force && hasSeenGearIntro(storageKey)) {
     return Promise.resolve();
   }
 
