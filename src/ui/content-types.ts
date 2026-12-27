@@ -197,6 +197,7 @@ export interface SiteMeta {
   subtitle: string;
   archiveYear: string;
   email: string;
+  phone: string;
   contactSubtitle: string;
   heroMetrics: readonly HeroMetric[];
 }

@@ -128,7 +128,7 @@ export function renderHeroSection(site: SiteMeta): string {
         <div class="hero__actions">
           <a href="#sheet-projects" class="dwg-btn dwg-btn--signal">展开项目图册 ↓</a>
           <a href="#sheet-awards" class="dwg-btn">获奖明细表</a>
-          <a href="#sheet-contact" class="dwg-btn dwg-btn--ghost">联系邮箱</a>
+          <a href="#sheet-contact" class="dwg-btn dwg-btn--ghost">联系方式</a>
         </div>
       </div>
 

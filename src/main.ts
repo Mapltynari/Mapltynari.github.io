@@ -100,9 +100,28 @@ function bindGlobalActions(drawer: ProjectDrawer): void {
         navigator.clipboard
           .writeText(email)
           .then(() => notify(`✓ 已复制邮箱：${email}`))
-          .catch(() => fallbackCopy(email, notify));
+          .catch(() => fallbackCopy(email, '邮箱', notify));
       } else {
-        fallbackCopy(email, notify);
+        fallbackCopy(email, '邮箱', notify);
+      }
+      return;
+    }
+
+    // Copy Phone Button
+    const copyPhoneBtn = target.closest<HTMLButtonElement>('[data-copy-phone]');
+    if (copyPhoneBtn) {
+      const phone = copyPhoneBtn.dataset.copyPhone || CONTENT.SITE.phone;
+      const toast = document.getElementById('copy-toast');
+      const notify = (msg: string) => {
+        if (toast) toast.textContent = msg;
+      };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard
+          .writeText(phone)
+          .then(() => notify(`✓ 已复制电话：${phone}`))
+          .catch(() => fallbackCopy(phone, '电话', notify));
+      } else {
+        fallbackCopy(phone, '电话', notify);
       }
       return;
     }
@@ -127,7 +146,7 @@ function bindGlobalActions(drawer: ProjectDrawer): void {
   });
 }
 
-function fallbackCopy(text: string, notify: (msg: string) => void): void {
+function fallbackCopy(text: string, label: string, notify: (msg: string) => void): void {
   const ta = document.createElement('textarea');
   ta.value = text;
   ta.setAttribute('readonly', '');
@@ -137,9 +156,9 @@ function fallbackCopy(text: string, notify: (msg: string) => void): void {
   ta.select();
   try {
     document.execCommand('copy');
-    notify(`✓ 已复制邮箱：${text}`);
+    notify(`✓ 已复制${label}：${text}`);
   } catch {
-    notify(`请手动复制：${text}`);
+    notify(`请手动复制${label}：${text}`);
   } finally {
     document.body.removeChild(ta);
   }

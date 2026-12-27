@@ -260,6 +260,7 @@ export interface SiteMeta {
   subtitle: string;
   archiveYear: string;
   email: string;
+  phone: string;
   contactSubtitle: string;
   heroMetrics: readonly HeroMetric[];
 }
@@ -278,7 +279,8 @@ export const SITE: SiteMeta = {
   subtitle: 'MECHANICAL PORTFOLIO',
   archiveYear: '2028',
   email: '2024217975@mail.hfut.edu.cn',
-  contactSubtitle: '欢迎实习与工作机会的交流。',
+  phone: '+86 18273935688',
+  contactSubtitle: '欢迎实习、工作与深造机会的交流。',
   heroMetrics: [
     {
       value: '2 项',

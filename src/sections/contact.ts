@@ -2,6 +2,8 @@ import type { EducationData, SiteMeta } from '../ui/content-types';
 import { esc } from '../ui/dom';
 
 export function renderContactSection(edu: EducationData, site: SiteMeta): string {
+  const telHref = `tel:${site.phone.replace(/\s+/g, '')}`;
+
   return `
     <section class="sheet contact-sheet" id="sheet-contact" data-zone="ZONE A7–F7" data-dwg="DWG NO. TMC-2026-007">
       <header class="sheet-head">
@@ -33,18 +35,32 @@ export function renderContactSection(edu: EducationData, site: SiteMeta): string
           </div>
         </div>
 
-        <!-- Master GB/T Title Block with Email & Copy -->
+        <!-- Master GB/T Title Block with Email, Phone & Copy -->
         <div class="master-tb" aria-label="最终图纸标题栏与联系方式">
           <div class="master-tb__main">
-            <span class="en-label" style="font-size:0.74rem;color:var(--ink-2);">// CONTACT // EMAIL</span>
+            <span class="en-label" style="font-size:0.74rem;color:var(--ink-2);">// CONTACT // EMAIL &amp; TEL</span>
             <p style="font-size:0.96rem;">${esc(site.contactSubtitle)}</p>
-            <a class="master-tb__email" href="mailto:${esc(site.email)}">${esc(site.email)}</a>
+
+            <div class="master-tb__channels">
+              <div class="master-tb__channel">
+                <span class="master-tb__ch-lbl mono">EMAIL // 邮箱</span>
+                <a class="master-tb__email" href="mailto:${esc(site.email)}">${esc(site.email)}</a>
+              </div>
+              <div class="master-tb__channel">
+                <span class="master-tb__ch-lbl mono">TEL // 电话</span>
+                <a class="master-tb__phone" href="${esc(telHref)}">${esc(site.phone)}</a>
+              </div>
+            </div>
 
             <div class="master-tb__actions">
               <button type="button" class="dwg-btn dwg-btn--signal" id="copy-email-btn" data-copy-email="${esc(site.email)}">
-                复制邮箱地址
+                复制邮箱
+              </button>
+              <button type="button" class="dwg-btn dwg-btn--signal" id="copy-phone-btn" data-copy-phone="${esc(site.phone)}">
+                复制电话
               </button>
               <a class="dwg-btn" href="mailto:${esc(site.email)}">发送邮件 ↗</a>
+              <a class="dwg-btn" href="${esc(telHref)}">拨打电话 ↗</a>
               <button type="button" class="dwg-btn dwg-btn--ghost" id="replay-intro-btn">
                 重播齿轮开场 ↻
               </button>

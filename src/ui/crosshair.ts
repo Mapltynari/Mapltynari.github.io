@@ -9,7 +9,7 @@ function getVerbTag(el: HTMLElement): string {
   if (el.hasAttribute('data-open-cert') || el.hasAttribute('data-cert-thumb')) return 'ZOOM CERT';
   if (el.hasAttribute('data-theme-toggle')) return 'EXPOSURE';
   if (el.hasAttribute('data-replay-intro') || el.id === 'replay-intro-btn') return 'REPLAY';
-  if (el.hasAttribute('data-copy-email')) return 'COPY';
+  if (el.hasAttribute('data-copy-email') || el.hasAttribute('data-copy-phone')) return 'COPY';
   if (el.hasAttribute('data-viewer-zoom') || el.hasAttribute('data-fea-zoom')) return 'INSPECT';
   if (el.getAttribute('role') === 'slider') return 'DRAG CMP';
   if (el.getAttribute('role') === 'tab') return 'SWITCH';
