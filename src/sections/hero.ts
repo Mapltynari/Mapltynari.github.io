@@ -56,6 +56,15 @@ export function renderTopBar(site: SiteMeta): string {
         </nav>
 
         <div class="dwg-topbar__tools">
+          <button type="button" class="topbar-tool topbar-search" data-open-palette title="打开工程检索终端（快捷键 ⌘K 或 /）">
+            <span class="topbar-tool__icon" aria-hidden="true">⌕</span>
+            <span class="topbar-tool__txt">检索</span>
+            <kbd class="topbar-tool__kbd" aria-hidden="true">/</kbd>
+          </button>
+          <button type="button" class="topbar-tool topbar-sound" data-sound-toggle aria-pressed="false" title="开启机械交互声效（默认关闭）">
+            <span class="topbar-tool__icon" aria-hidden="true">♪</span>
+            <span class="topbar-tool__txt" data-sound-label>声效</span>
+          </button>
           <button type="button" class="topbar-replay" data-replay-intro title="重新播放机械激活机构开场动画">
             <span class="topbar-replay__icon" aria-hidden="true">▶</span>
             <span class="topbar-replay__txt">激活开场</span>

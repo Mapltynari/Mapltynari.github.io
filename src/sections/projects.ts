@@ -22,6 +22,13 @@ export function renderProjectsSection(
       <div class="proj-list">
         ${projects.map((p) => renderProjectCard(p, tabLabels)).join('')}
       </div>
+
+      <!-- LIVE Interactive Gyroid–Diamond TPMS Implicit-Surface Lab (lazy mounted via IntersectionObserver) -->
+      <div class="tpms-bay" id="tpms-lab-bay" aria-label="Gyroid–Diamond TPMS 隐式场实时实验室">
+        <div id="tpms-lab-root" class="tpms-bay__host">
+          <div class="tpms-bay__placeholder mono">INITIALIZING IMPLICIT TPMS SOLVER // 滚动至此自动加载实时实验室…</div>
+        </div>
+      </div>
     </section>
   `;
 }
@@ -52,6 +59,13 @@ function renderProjectCard(
           <span class="proj-sheet__no">DWG-P${esc(project.no)}</span>
           <span class="proj-sheet__badge">${esc(project.badge)}</span>
           <span class="proj-sheet__role">担任：${esc(project.role)}</span>
+          ${
+            project.videos && project.videos.length > 0
+              ? `<button type="button" class="proj-sheet__vid-pill" data-open-project="${esc(project.id)}" data-open-tab="video">▶ ${project.videos.length > 1 ? `含 ${project.videos.length} 段演示视频` : '含样机实测视频'}</button>`
+              : project.id === 'innov'
+                ? `<button type="button" class="proj-sheet__lab-pill" data-jump-tpms-lab>⚡ 含实时隐式场实验室</button>`
+                : ''
+          }
         </div>
         <span style="color:var(--ink-2);">TABS: ${project.tabs.map((t) => tabLabels[t]).join(' / ')}</span>
       </div>
@@ -177,6 +191,11 @@ function renderProjectCard(
             `,
               )
               .join('')}
+            ${
+              project.id === 'innov'
+                ? `<button type="button" class="dwg-btn dwg-btn--lab" data-jump-tpms-lab>实时实验室 ⚡</button>`
+                : ''
+            }
           </div>
         </div>
       </div>

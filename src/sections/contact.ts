@@ -87,7 +87,7 @@ export function renderContactSection(edu: EducationData, site: SiteMeta): string
             </div>
             <div class="master-tb__cell">
               <span>版次 / REV</span>
-              <strong>V7.0 (2026)</strong>
+              <strong>V8.0 (2026)</strong>
             </div>
             <div class="master-tb__cell">
               <span>共 N 张 / SHEETS</span>
@@ -96,6 +96,20 @@ export function renderContactSection(edu: EducationData, site: SiteMeta): string
           </div>
         </div>
       </div>
+
+      <!-- Live CAD Engineering Status Bar (cleared above fixed bottom-right titleblock) -->
+      <footer class="cad-status-bar mono" aria-label="工程图纸运行状态栏">
+        <div class="cad-status-bar__left">
+          <span class="cad-status-bar__pill">DWG REV 8.0</span>
+          <span id="cad-viewport-readout">VIEWPORT 1440×900 · DPR 1.0</span>
+          <span>GB/T 14689 · FIRST ANGLE</span>
+        </div>
+        <div class="cad-status-bar__right">
+          <button type="button" class="cad-status-bar__cmd" data-open-palette>
+            ⌘K / 工程终端检索 ↗
+          </button>
+        </div>
+      </footer>
     </section>
   `;
 }

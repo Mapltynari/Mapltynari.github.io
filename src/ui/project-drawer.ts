@@ -1,6 +1,7 @@
 import type { ContentBundle, Project, ProjectId, ProjectTabId } from './content-types';
 import { esc, trapFocus } from './dom';
 import { pauseScroll, resumeScroll } from './scroll-bus';
+import { sfxDetent } from './sound-bus';
 import { lightbox } from './lightbox';
 import { bindImageViewers, renderImageViewer } from './viewer';
 import { bindCompareBlocks, renderCompareBlock } from './compare';
@@ -83,6 +84,7 @@ export class ProjectDrawer {
     document.body.classList.add('modal-open');
     if (!wasOpen) {
       pauseScroll();
+      sfxDetent();
       this.root.classList.remove('is-entered');
       requestAnimationFrame(() => this.root?.classList.add('is-entered'));
     }
@@ -476,6 +478,7 @@ export class ProjectDrawer {
 
     const switchTab = (nextTab: ProjectTabId) => {
       if (!project.tabs.includes(nextTab)) return;
+      sfxDetent();
       // Pause any running video before switching
       panel.querySelectorAll('video').forEach((v) => v.pause());
       this.currentTab = nextTab;

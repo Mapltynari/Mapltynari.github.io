@@ -49,6 +49,12 @@
   --grid-major: rgba(20, 22, 26, 0.11);
   --grain-opacity: 0.032;
 
+  /* 3-tier mechanical line weights & subtle plate elevation */
+  --lw-grid: 0.75px;
+  --lw-part: 1.5px;
+  --lw-datum: 2.5px;
+  --plate-shadow: 4px 4px 0 rgba(20, 22, 26, 0.09);
+
   /* Section-cut hatch mask */
   --hatch-color: rgba(20, 22, 26, 0.22);
   --backdrop-bg: rgba(20, 22, 26, 0.62);
@@ -57,32 +63,38 @@
 [data-theme="dark"] {
   color-scheme: dark;
 
-  --paper: #0E1620;
-  --paper-2: #131E2C;
-  --paper-card: #162333;
-  --paper-elev: #1B2B3E;
-  --ink: #D8E2EC;
-  --ink-2: #7F93A8;
-  --rule: #D8E2EC1F;
-  --rule-strong: #D8E2EC47;
-  --rule-heavy: #D8E2EC;
+  /* Prussian Cyanotype Blueprint Dark Palette (WCAG AA/AAA verified) */
+  --paper: #0B1522;
+  --paper-2: #0F1C2D;
+  --paper-card: #101E30;
+  --paper-elev: #15263C;
+  --ink: #E2EEF8;
+  --ink-2: #8CA6C0;
+  --rule: rgba(56, 189, 248, 0.14);
+  --rule-strong: rgba(148, 206, 245, 0.34);
+  --rule-heavy: #D7E8F7;
   --signal: #FF6A1F;
-  --signal-text: #FF8747;
-  --signal-ink: #0E1620;
-  --signal-soft: #FF6A1F22;
+  --signal-text: #FF8C4C;
+  --signal-ink: #0B1522;
+  --signal-soft: rgba(255, 106, 31, 0.18);
 
   --hazard: repeating-linear-gradient(
     -45deg,
-    #0E1620 0 6px,
+    #0B1522 0 6px,
     #F2C230 6px 12px
   );
 
-  --grid-minor: rgba(140, 185, 230, 0.055);
-  --grid-major: rgba(140, 185, 230, 0.14);
-  --grain-opacity: 0.028;
+  --grid-minor: rgba(56, 189, 248, 0.075);
+  --grid-major: rgba(56, 189, 248, 0.13);
+  --grain-opacity: 0.024;
 
-  --hatch-color: rgba(216, 226, 236, 0.2);
-  --backdrop-bg: rgba(5, 9, 14, 0.78);
+  --lw-grid: 0.75px;
+  --lw-part: 1.5px;
+  --lw-datum: 2.5px;
+  --plate-shadow: 4px 4px 0 rgba(2, 8, 16, 0.55);
+
+  --hatch-color: rgba(56, 189, 248, 0.2);
+  --backdrop-bg: rgba(4, 10, 18, 0.82);
 }
 
 :root {
@@ -118,6 +130,7 @@
   --z-topbar: 40;
   --z-titleblock: 50;
   --z-drawer: 80;
+  --z-palette: 85;
   --z-lightbox: 90;
   --z-intro: 100;
   --z-cursor: 120;

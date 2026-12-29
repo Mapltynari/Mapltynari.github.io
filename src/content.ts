@@ -1353,7 +1353,7 @@ export const SKILLS: readonly SkillGroup[] = [
 export const EDUCATION: EducationData = {
   school: '合肥工业大学',
   meta: '211 · 双一流 | 机械工程 / 本科 | 2028 届',
-  period: '2024.06 – 2028.09',
+  period: '2024.09 – 2028.06',
   courses: [
     '机械原理',
     '工程图学',
@@ -1393,5 +1393,311 @@ export const VIEWER_3D: Viewer3DData = {
     assemble: '重组',
     hideCover: '隐藏盖板',
     showCover: '显示盖板',
+  },
+};
+
+/* ============================================================================
+ * TPMS IMPLICIT-SURFACE LAB DATA (Verbatim from TPMS_Revised.pdf)
+ * ========================================================================== */
+
+export type TpmsFeatureId = 'V' | 'H' | 'C' | 'R' | 'X';
+export type TpmsPresetMode = 'factorial' | 'pure-diamond' | 'planar-hybrid';
+
+export interface TpmsFeatureDef {
+  id: TpmsFeatureId;
+  nameZh: string;
+  nameEn: string;
+  singleConfig: string;
+  locationZh: string;
+  /** Exact Table A.1 region equations q_ij(x, y, z) in design coordinates [-2.5, 2.5]^3 */
+  regionEquations: readonly string[];
+}
+
+export interface TpmsPreset {
+  id: 'B0' | 'B1' | 'B2' | 'F09' | 'F21' | 'F20' | 'F29' | 'F31';
+  label: string;
+  mode: TpmsPresetMode;
+  features: readonly TpmsFeatureId[];
+  /** Finite element relative density (%) if explicitly printed in PDF; null if only plotted in Fig. 3a */
+  RD: number | null;
+  /** Prescribed-stroke compressive work W_50 (model energy units; Table 3 / Fig. 6c) */
+  W50: number | null;
+  /** Force CV over 10%–40% nominal strain (%) if explicitly printed; null if only plotted in Fig. 7 */
+  CV: number | null;
+  /** Initial stiffness 0–2% strain (model force/length; Fig. 6a) */
+  k0: number | null;
+  /** Window mean force 10%–40% strain (model force; Fig. 6b) */
+  meanForce: number | null;
+  /** Initial-volume-weighted mean Diamond field weight (%) if explicitly printed */
+  meanDiamondWeight: number | null;
+  /** C3D4 tetrahedral element count (Table A.3) */
+  elements: number | null;
+  deltaVsBase: string;
+  note: string;
+}
+
+export interface TpmsReversalSummary {
+  background: string;
+  commonStrainPct: number;
+  withoutC: { from: 'F09'; to: 'F21'; wFrom: number; wTo: number; deltaW: number; deltaPct: string };
+  withC: { from: 'F20'; to: 'F29'; wFrom: number; wTo: number; deltaW: number; deltaPct: string };
+  additiveRefF29: number;
+  interactionIW: number;
+  departureEtaIPct: number;
+  post20StrainSharePct: number;
+  iwAt20Pct: number;
+  iwAt40Pct: number;
+  negativeBackgroundsCount: number;
+  primaryBackgroundsCount: number;
+  geometricOverlapGcrPp: number;
+  rdRangeText: string;
+}
+
+export interface TpmsLabData {
+  title: string;
+  subtitle: string;
+  domainHalfWidth: number;
+  periodsPerAxis: number;
+  gateSteepness: number;
+  blendFormulaText: string;
+  gyroidFormulaText: string;
+  diamondFormulaText: string;
+  gateFormulaText: string;
+  planarHybridFormulaText: string;
+  features: readonly TpmsFeatureDef[];
+  regionFormulas: Record<TpmsFeatureId, readonly string[]>;
+  presets: readonly TpmsPreset[];
+  reversalSummary: TpmsReversalSummary;
+}
+
+export const TPMS_LAB_DATA: TpmsLabData = {
+  title: 'Gyroid–Diamond 复合 TPMS 隐式场实时实验室',
+  subtitle:
+    '严格依据论文 Eq. (1)–(2) 与 Table A.1 解析混合场实时切片（设计域 [−2.5, 2.5]³，5×5×5 周期单元）',
+  domainHalfWidth: 2.5,
+  periodsPerAxis: 5,
+  gateSteepness: 10,
+  blendFormulaText: 'Φ = (1 − w)φ_G + wφ_D，实体 |Φ| ≤ t₀（目标相对密度 50%）',
+  gyroidFormulaText: 'φ_G = sin(2πx)cos(2πy) + sin(2πy)cos(2πz) + sin(2πz)cos(2πx)',
+  diamondFormulaText:
+    'φ_D = sin(2πx)sin(2πy)sin(2πz) + sin(2πx)cos(2πy)cos(2πz) + cos(2πx)sin(2πy)cos(2πz) + cos(2πx)cos(2πy)sin(2πz)',
+  gateFormulaText: 'g(q_ij) = [1 + exp(−10 q_ij)]⁻¹，w_i = 1 − ∏_j g(q_ij)，w = 1 − ∏_{i∈S}(1 − w_i)',
+  planarHybridFormulaText: 'w = [1 + exp(10 z)]⁻¹',
+  features: [
+    {
+      id: 'V',
+      nameZh: '中心柱',
+      nameEn: 'Central column',
+      singleConfig: 'F01',
+      locationZh: '中央竖柱（半径 0.45）',
+      regionEquations: ['x² + y² − 0.2025'],
+    },
+    {
+      id: 'H',
+      nameZh: '十字连筋',
+      nameEn: 'Central cross ties',
+      singleConfig: 'F02',
+      locationZh: '中心正交双横筋（半径 0.35）',
+      regionEquations: ['y² + z² − 0.1225', 'x² + z² − 0.1225'],
+    },
+    {
+      id: 'C',
+      nameZh: '四角柱',
+      nameEn: 'Four corner columns',
+      singleConfig: 'F03',
+      locationZh: '四角竖柱（|x|=|y|=1.7，半径 0.38）',
+      regionEquations: ['(|x| − 1.7)² + (|y| − 1.7)² − 0.1444'],
+    },
+    {
+      id: 'R',
+      nameZh: '外围连筋',
+      nameEn: 'Two perimeter layers',
+      singleConfig: 'F04',
+      locationZh: 'z = ±0.75 双层外围环筋（半径 0.30）',
+      regionEquations: [
+        '(|y| − 1.7)² + (|z| − 0.75)² − 0.09',
+        '(|x| − 1.7)² + (|z| − 0.75)² − 0.09',
+      ],
+    },
+    {
+      id: 'X',
+      nameZh: '双斜撑',
+      nameEn: 'Two diagonal planes',
+      singleConfig: 'F05',
+      locationZh: '双平面斜向支撑（半径 0.30）',
+      regionEquations: [
+        'y² + 0.5(x + z)² − 0.09',
+        'y² + 0.5(x − z)² − 0.09',
+        'x² + 0.5(y + z)² − 0.09',
+        'x² + 0.5(y − z)² − 0.09',
+      ],
+    },
+  ],
+  regionFormulas: {
+    V: ['x² + y² − 0.2025'],
+    H: ['y² + z² − 0.1225', 'x² + z² − 0.1225'],
+    C: ['(|x| − 1.7)² + (|y| − 1.7)² − 0.1444'],
+    R: [
+      '(|y| − 1.7)² + (|z| − 0.75)² − 0.09',
+      '(|x| − 1.7)² + (|z| − 0.75)² − 0.09',
+    ],
+    X: [
+      'y² + 0.5(x + z)² − 0.09',
+      'y² + 0.5(x − z)² − 0.09',
+      'x² + 0.5(y + z)² − 0.09',
+      'x² + 0.5(y − z)² − 0.09',
+    ],
+  },
+  presets: [
+    {
+      id: 'B0',
+      label: 'B0 纯 Gyroid',
+      mode: 'factorial',
+      features: [],
+      RD: null,
+      W50: 872.9,
+      CV: null,
+      k0: 693.5,
+      meanForce: 359.8,
+      meanDiamondWeight: 0,
+      elements: null,
+      deltaVsBase: '基准对照（全关纯 Gyroid）',
+      note: '纯 Gyroid 全关因子基准，初始刚度 693.5、10%–40% 均载 359.8、50% 行程压缩功 872.9 模型能量单位。',
+    },
+    {
+      id: 'B1',
+      label: 'B1 纯 Diamond',
+      mode: 'pure-diamond',
+      features: [],
+      RD: null,
+      W50: 971.3,
+      CV: null,
+      k0: 774.9,
+      meanForce: 400.1,
+      meanDiamondWeight: 100,
+      elements: null,
+      deltaVsBase: '33 构型最高初始刚度与窗口均载',
+      note: '纯 Diamond 基准，初始刚度 774.9、10%–40% 窗口均载 400.1 均为 33 构型主分析最高，50% 行程功 971.3。',
+    },
+    {
+      id: 'B2',
+      label: 'B2 平面混合',
+      mode: 'planar-hybrid',
+      features: [],
+      RD: null,
+      W50: 947.7,
+      CV: null,
+      k0: 742.5,
+      meanForce: 389.3,
+      meanDiamondWeight: null,
+      elements: null,
+      deltaVsBase: '三项基准指标均介于 B0 与 B1 之间',
+      note: '沿 z 轴平滑过渡的平面混合构型 w = [1 + exp(10z)]⁻¹，初始刚度 742.5、均载 389.3、压缩功 947.7。',
+    },
+    {
+      id: 'F09',
+      label: 'F09 (V+X)',
+      mode: 'factorial',
+      features: ['V', 'X'],
+      RD: null,
+      W50: 905.47,
+      CV: null,
+      k0: null,
+      meanForce: null,
+      meanDiamondWeight: null,
+      elements: 998617,
+      deltaVsBase: 'V+X 背景基线（C 关、R 关）',
+      note: 'V+X 四构型交互对比基线；49.98% 共同应变处压缩功 905.47 模型能量单位（998,617 C3D4 单元）。',
+    },
+    {
+      id: 'F21',
+      label: 'F21 (V+X+R · +8.9%)',
+      mode: 'factorial',
+      features: ['V', 'R', 'X'],
+      RD: null,
+      W50: 985.7,
+      CV: null,
+      k0: null,
+      meanForce: null,
+      meanDiamondWeight: 26.09,
+      elements: 1106673,
+      deltaVsBase: '+80.23（+8.9% vs F09）',
+      note: '33 构型未归一化最高压缩功（985.70，高于 B0 12.93%、高于 B1 1.48%，载荷 CV 亦最高）；V+X 无 C 时加 R 增功 +8.9%。',
+    },
+    {
+      id: 'F20',
+      label: 'F20 (V+X+C)',
+      mode: 'factorial',
+      features: ['V', 'C', 'X'],
+      RD: null,
+      W50: 908.59,
+      CV: null,
+      k0: null,
+      meanForce: null,
+      meanDiamondWeight: null,
+      elements: 1086206,
+      deltaVsBase: 'V+X 含角柱 C 背景（R 关）',
+      note: '在 V+X 基础上激活四角柱 C；49.98% 共同应变处压缩功 908.59 模型能量单位（1,086,206 C3D4 单元）。',
+    },
+    {
+      id: 'F29',
+      label: 'F29 (V+X+C+R · −5.3%反转)',
+      mode: 'factorial',
+      features: ['V', 'C', 'R', 'X'],
+      RD: null,
+      W50: 860.28,
+      CV: null,
+      k0: null,
+      meanForce: null,
+      meanDiamondWeight: null,
+      elements: 1423795,
+      deltaVsBase: '−48.31（−5.3% vs F20）· η_I = −13.0%',
+      note: '已有角柱 C 时再加外围连筋 R 反向降功 −5.3%，低于加性参考（988.81）128.54（−13.0%）；85.7% 偏差于 20% 应变后累积。',
+    },
+    {
+      id: 'F31',
+      label: 'F31 全特征',
+      mode: 'factorial',
+      features: ['V', 'H', 'C', 'R', 'X'],
+      RD: null,
+      W50: null,
+      CV: null,
+      k0: null,
+      meanForce: null,
+      meanDiamondWeight: null,
+      elements: null,
+      deltaVsBase: '+56.80 vs F27（V+H+X 背景）',
+      note: '全部 5 类局部 Diamond 富集特征同时激活（V+H+C+R+X）；在 V+H+X 背景下加入 R 增功 +56.80。',
+    },
+  ],
+  reversalSummary: {
+    background: 'V+X',
+    commonStrainPct: 49.98,
+    withoutC: {
+      from: 'F09',
+      to: 'F21',
+      wFrom: 905.47,
+      wTo: 985.7,
+      deltaW: 80.23,
+      deltaPct: '+8.9%',
+    },
+    withC: {
+      from: 'F20',
+      to: 'F29',
+      wFrom: 908.59,
+      wTo: 860.28,
+      deltaW: -48.31,
+      deltaPct: '−5.3%',
+    },
+    additiveRefF29: 988.81,
+    interactionIW: -128.54,
+    departureEtaIPct: -13.0,
+    post20StrainSharePct: 85.7,
+    iwAt20Pct: -18.42,
+    iwAt40Pct: -76.0,
+    negativeBackgroundsCount: 6,
+    primaryBackgroundsCount: 7,
+    geometricOverlapGcrPp: 2.117,
+    rdRangeText: '50.27%–52.06%（34 构型目标 50%）',
   },
 };

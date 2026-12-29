@@ -7,6 +7,9 @@ function getVerbTag(el: HTMLElement): string {
   if (el.dataset.verb) return el.dataset.verb;
   if (el.hasAttribute('data-open-project')) return 'OPEN DWG';
   if (el.hasAttribute('data-open-cert') || el.hasAttribute('data-cert-thumb')) return 'ZOOM CERT';
+  if (el.hasAttribute('data-open-palette')) return 'SEARCH';
+  if (el.hasAttribute('data-sound-toggle')) return 'AUDIO';
+  if (el.hasAttribute('data-jump-tpms-lab')) return 'RUN LAB';
   if (el.hasAttribute('data-theme-toggle')) return 'EXPOSURE';
   if (el.hasAttribute('data-replay-intro') || el.id === 'replay-intro-btn') return 'REPLAY';
   if (el.hasAttribute('data-copy-email') || el.hasAttribute('data-copy-phone')) return 'COPY';

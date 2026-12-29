@@ -6,7 +6,7 @@
   <title>唐铭池 · 机械工程作品图纸 DWG-2028</title>
   <meta name="description" content="唐铭池，合肥工业大学机械工程 2028 届。涵盖下肢康复机器人、风电叶片运维机器人、结构吸能构型仿真项目、学科竞赛获奖、课程成绩、威拉里实习与联系方式的工程作品集。" />
   <meta name="theme-color" content="#EEEBE4" media="(prefers-color-scheme: light)" />
-  <meta name="theme-color" content="#0E1620" media="(prefers-color-scheme: dark)" />
+  <meta name="theme-color" content="#0B1522" media="(prefers-color-scheme: dark)" />
   <link rel="canonical" href="https://mapltynari.github.io/" />
   <meta property="og:type" content="website" />
   <meta property="og:locale" content="zh_CN" />
@@ -79,6 +79,33 @@
       </header>
       <div class="drawer__body" id="drawer-body" data-lenis-prevent></div>
     </article>
+  </div>
+
+  <!-- Engineering Command Palette (⌘K / /) -->
+  <div id="cmd-palette" class="cmdp" hidden role="dialog" aria-modal="true" aria-labelledby="cmdp-title" data-lenis-prevent>
+    <div class="cmdp__backdrop" data-cmdp-close></div>
+    <div class="cmdp__panel">
+      <header class="cmdp__head">
+        <span class="cmdp__prompt mono" aria-hidden="true">DWG://</span>
+        <label id="cmdp-title" class="sr-only" for="cmdp-input">工程终端快速检索</label>
+        <input
+          id="cmdp-input"
+          class="cmdp__input"
+          type="search"
+          autocomplete="off"
+          spellcheck="false"
+          placeholder="检索项目、TPMS 实验室、3D 拆解、获奖证书、技能或命令…"
+        />
+        <button type="button" class="cmdp__close mono" data-cmdp-close aria-label="关闭检索终端">ESC</button>
+      </header>
+      <div class="cmdp__list" id="cmdp-list" role="listbox" aria-label="检索结果" data-lenis-prevent></div>
+      <footer class="cmdp__foot mono">
+        <span><kbd>↑</kbd><kbd>↓</kbd> 选择</span>
+        <span><kbd>↵</kbd> 执行 / 跳转</span>
+        <span><kbd>ESC</kbd> 关闭</span>
+        <span class="cmdp__count" id="cmdp-count">0 ITEMS</span>
+      </footer>
+    </div>
   </div>
 
   <!-- Desktop Crosshair Cursor Layer (pointer: fine only) -->

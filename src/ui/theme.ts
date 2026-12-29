@@ -1,4 +1,5 @@
 import { prefersReducedMotion } from './dom';
+import { sfxShutter } from './sound-bus';
 
 const STORAGE_KEY = 'tmc-theme';
 
@@ -55,6 +56,7 @@ function spawnExposureRing(x: number, y: number, radius: number): void {
 function toggleWithExposureWipe(trigger: HTMLElement): void {
   const next: ThemeMode = getTheme() === 'light' ? 'dark' : 'light';
   const doc = document as ViewTransitionDoc;
+  sfxShutter();
 
   if (prefersReducedMotion() || typeof doc.startViewTransition !== 'function') {
     applyTheme(next, true);

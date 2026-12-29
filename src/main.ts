@@ -4,6 +4,7 @@ import './styles/layout.css';
 import './styles/sections.css';
 import './styles/components.css';
 import './styles/kinetic.css';
+import './styles/v8.css';
 
 import * as CONTENT from './content';
 import type { CertKey, ProjectId, ProjectTabId } from './content';
@@ -14,6 +15,10 @@ import { playHeroDrumRoll, waitForDisplayFonts } from './ui/hero-drum';
 import { initTitleBlockNav, renderTitleBlockNav } from './ui/titleblock';
 import { lightbox } from './ui/lightbox';
 import { ProjectDrawer } from './ui/project-drawer';
+import { CommandPalette } from './ui/command-palette';
+import { scrollToTarget } from './ui/scroll-bus';
+import { sfxClack, sfxDetent, sfxTick, registerMechAudio, syncSoundButtons, toggleMechanicalSound } from './ui/sound-bus';
+import * as mechAudio from './fx/mech-audio';
 
 import { renderHeroSection, renderTopBar } from './sections/hero';
 import { renderProjectsSection } from './sections/projects';
@@ -108,6 +113,15 @@ function triggerHeroReveal(opts?: { ignoreReducedMotion?: boolean }): void {
   }
 }
 
+function renderA0ZoneStrip(): string {
+  const zones = ['A', 'B', 'C', 'D', 'E', 'F'];
+  return `
+    <div class="a0-zones" aria-hidden="true">
+      ${zones.map((z) => `<span class="a0-zones__cell">${z}</span>`).join('')}
+    </div>
+  `;
+}
+
 function renderApp(): void {
   const app = document.getElementById('app');
   if (!app) return;
@@ -115,6 +129,7 @@ function renderApp(): void {
   app.innerHTML = `
     ${renderTopBar(CONTENT.SITE)}
     <main id="main-content" class="dwg-frame">
+      ${renderA0ZoneStrip()}
       ${renderHeroSection(CONTENT.SITE)}
       ${renderDimDivider('SEC 01 → 02', 'L = 420.00 mm', '项目图册 PROJECTS')}
       ${renderProjectsSection(CONTENT.PROJECTS, CONTENT.TAB_LABELS)}
@@ -133,10 +148,110 @@ function renderApp(): void {
   `;
 }
 
-function bindGlobalActions(drawer: ProjectDrawer): void {
+function copyContactValue(value: string, label: string): void {
+  const toast = document.getElementById('copy-toast');
+  const notify = (msg: string) => {
+    if (toast) toast.textContent = msg;
+  };
+  sfxDetent();
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard
+      .writeText(value)
+      .then(() => notify(`✓ 已复制${label}：${value}`))
+      .catch(() => fallbackCopy(value, label, notify));
+  } else {
+    fallbackCopy(value, label, notify);
+  }
+}
+
+function replayActivationIntro(): void {
+  if (introRunning) return;
+  introRunning = true;
+  resetGearIntro();
+  const introRoot = document.getElementById('gear-intro-root') || document.body;
+  let revealed = false;
+  void runGearIntro(introRoot, {
+    force: true,
+    ignoreReducedMotion: true,
+    onRevealStart: () => {
+      if (revealed) return;
+      revealed = true;
+      triggerHeroReveal({ ignoreReducedMotion: true });
+    },
+  }).finally(() => {
+    introRunning = false;
+  });
+}
+
+function initCadStatusBar(): void {
+  const el = document.getElementById('cad-viewport-readout');
+  if (!el) return;
+  const update = () => {
+    const dpr = (window.devicePixelRatio || 1).toFixed(1);
+    el.textContent = `VIEWPORT ${window.innerWidth}×${window.innerHeight} · DPR ${dpr}`;
+  };
+  update();
+  window.addEventListener('resize', update, { passive: true });
+}
+
+function bindGdtSkillHover(): void {
+  document.querySelectorAll<HTMLElement>('.gdt-frame').forEach((frame) => {
+    const refEl = frame.querySelector<HTMLElement>('[data-gdt-ref]');
+    if (!refEl) return;
+    const defaultText = refEl.textContent || '';
+    const chips = frame.querySelectorAll<HTMLElement>('[data-skill-ref]');
+    if (chips.length === 0) {
+      refEl.textContent = '工程基础能力项 · ISO 1101';
+      return;
+    }
+    chips.forEach((chip) => {
+      const show = () => {
+        refEl.textContent = `→ ${chip.dataset.skillRef || ''}`;
+        refEl.classList.add('is-lit');
+      };
+      const reset = () => {
+        refEl.textContent = defaultText;
+        refEl.classList.remove('is-lit');
+      };
+      chip.addEventListener('mouseenter', show);
+      chip.addEventListener('focus', show);
+      chip.addEventListener('mouseleave', reset);
+      chip.addEventListener('blur', reset);
+    });
+  });
+}
+
+function bindGlobalActions(drawer: ProjectDrawer, onJumpTpmsLab: () => void): void {
   document.addEventListener('click', (e) => {
     const target = e.target as HTMLElement | null;
     if (!target) return;
+
+    // Sound Toggle Button
+    const soundBtn = target.closest<HTMLButtonElement>('[data-sound-toggle]');
+    if (soundBtn) {
+      toggleMechanicalSound();
+      return;
+    }
+
+    // Jump to TPMS Live Lab
+    const labBtn = target.closest<HTMLElement>('[data-jump-tpms-lab]');
+    if (labBtn) {
+      sfxDetent();
+      onJumpTpmsLab();
+      return;
+    }
+
+    // Jump to Sheet (from GD&T skill cross-links)
+    const sheetBtn = target.closest<HTMLElement>('[data-jump-sheet]');
+    if (sheetBtn) {
+      const sid = sheetBtn.dataset.jumpSheet;
+      const el = sid ? document.getElementById(sid) : null;
+      if (el) {
+        sfxTick();
+        scrollToTarget(el);
+      }
+      return;
+    }
 
     // Open Project Detail Sheet
     const projBtn = target.closest<HTMLElement>('[data-open-project]');
@@ -154,6 +269,7 @@ function bindGlobalActions(drawer: ProjectDrawer): void {
     if (certBtn) {
       const key = certBtn.dataset.openCert as CertKey | undefined;
       if (key && CONTENT.CERTS_BY_KEY[key]) {
+        sfxDetent();
         const startIdx = CONTENT.CERTS.findIndex((c) => c.key === key);
         lightbox.open(
           CONTENT.CERTS.map((c) => ({
@@ -171,44 +287,21 @@ function bindGlobalActions(drawer: ProjectDrawer): void {
     // Copy Email Button
     const copyBtn = target.closest<HTMLButtonElement>('[data-copy-email]');
     if (copyBtn) {
-      const email = copyBtn.dataset.copyEmail || CONTENT.SITE.email;
-      const toast = document.getElementById('copy-toast');
-      const notify = (msg: string) => {
-        if (toast) toast.textContent = msg;
-      };
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard
-          .writeText(email)
-          .then(() => notify(`✓ 已复制邮箱：${email}`))
-          .catch(() => fallbackCopy(email, '邮箱', notify));
-      } else {
-        fallbackCopy(email, '邮箱', notify);
-      }
+      copyContactValue(copyBtn.dataset.copyEmail || CONTENT.SITE.email, '邮箱');
       return;
     }
 
     // Copy Phone Button
     const copyPhoneBtn = target.closest<HTMLButtonElement>('[data-copy-phone]');
     if (copyPhoneBtn) {
-      const phone = copyPhoneBtn.dataset.copyPhone || CONTENT.SITE.phone;
-      const toast = document.getElementById('copy-toast');
-      const notify = (msg: string) => {
-        if (toast) toast.textContent = msg;
-      };
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard
-          .writeText(phone)
-          .then(() => notify(`✓ 已复制电话：${phone}`))
-          .catch(() => fallbackCopy(phone, '电话', notify));
-      } else {
-        fallbackCopy(phone, '电话', notify);
-      }
+      copyContactValue(copyPhoneBtn.dataset.copyPhone || CONTENT.SITE.phone, '电话');
       return;
     }
 
     // Click on Hero Name Block -> Replay vertical mechanical drum roll on demand
     const drumTrigger = target.closest<HTMLElement>('[data-drum-replay]');
     if (drumTrigger) {
+      sfxClack();
       playHeroDrumRoll({ ignoreReducedMotion: true });
       return;
     }
@@ -216,22 +309,8 @@ function bindGlobalActions(drawer: ProjectDrawer): void {
     // Replay Gear Intro Button (topbar [data-replay-intro] or footer #replay-intro-btn)
     const replayBtn = target.closest<HTMLButtonElement>('[data-replay-intro], #replay-intro-btn');
     if (replayBtn) {
-      if (introRunning) return;
-      introRunning = true;
-      resetGearIntro();
-      const introRoot = document.getElementById('gear-intro-root') || document.body;
-      let revealed = false;
-      void runGearIntro(introRoot, {
-        force: true,
-        ignoreReducedMotion: true,
-        onRevealStart: () => {
-          if (revealed) return;
-          revealed = true;
-          triggerHeroReveal({ ignoreReducedMotion: true });
-        },
-      }).finally(() => {
-        introRunning = false;
-      });
+      sfxDetent();
+      replayActivationIntro();
     }
   });
 }
@@ -254,13 +333,76 @@ function fallbackCopy(text: string, label: string, notify: (msg: string) => void
   }
 }
 
+function initLazyTpmsLab(): () => void {
+  const host = document.getElementById('tpms-lab-root');
+  if (!host) return () => {};
+
+  let loading = false;
+  let observer: IntersectionObserver | null = null;
+
+  const mountNow = () => {
+    if (loading) return;
+    loading = true;
+    observer?.disconnect();
+    observer = null;
+    void import('./fx/tpms-lab')
+      .then(({ mountTpmsLab }) => {
+        host.innerHTML = '';
+        mountTpmsLab(host, {
+          data: CONTENT.TPMS_LAB_DATA,
+          initialPresetId: 'F21',
+          initialSlice: 0.75,
+        });
+      })
+      .catch(() => {
+        loading = false;
+      });
+  };
+
+  if (typeof IntersectionObserver === 'function') {
+    observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          mountNow();
+        }
+      },
+      { rootMargin: '300px 0px' },
+    );
+    observer.observe(host);
+  } else {
+    mountNow();
+  }
+
+  return mountNow;
+}
+
 function bootstrap(): void {
+  registerMechAudio(mechAudio);
   renderApp();
   initTheme();
   lightbox.init();
 
   const drawer = new ProjectDrawer(CONTENT);
-  bindGlobalActions(drawer);
+  const ensureTpmsLabMounted = initLazyTpmsLab();
+
+  const jumpToTpmsLab = () => {
+    ensureTpmsLabMounted();
+    const bay = document.getElementById('tpms-lab-bay');
+    if (bay) scrollToTarget(bay);
+  };
+
+  new CommandPalette(CONTENT, {
+    openProject: (id, tab) => drawer.open(id, tab ?? 'overview'),
+    replayIntro: replayActivationIntro,
+    copyEmail: () => copyContactValue(CONTENT.SITE.email, '邮箱'),
+    copyPhone: () => copyContactValue(CONTENT.SITE.phone, '电话'),
+    jumpToTpmsLab,
+  });
+
+  bindGlobalActions(drawer, jumpToTpmsLab);
+  bindGdtSkillHover();
+  initCadStatusBar();
+  syncSoundButtons();
   drawer.syncFromHash();
 
   initCrosshair();

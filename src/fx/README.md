@@ -1,4 +1,4 @@
-# `src/fx` — Signature Kinetic Mechanical Pieces
+# `src/fx` — DWG v8 Kinetic Mechanical Workbench
 
 Self-contained, lazily importable TypeScript modules styled exclusively via CSS custom properties so they work seamlessly in both light (**制图纸**) and dark (**蓝图 / 夜班**) themes.
 
@@ -10,84 +10,56 @@ All modules read these tokens (with safe light-theme fallbacks):
 
 | Token | Light default | Blueprint-dark | Role |
 |---|---|---|---|
-| `--paper` | `#EEEBE4` | `#0E1620` | Drawing background / matte 3D surface base |
-| `--ink` | `#14161A` | `#D8E2EC` | Primary contours, 3D technical edges, BOM rules |
+| `--paper` / `--paper-2` | `#EEEBE4` / `#E4E0D6` | `#0B1522` / `#101E30` | Drawing background / matte 3D surface base |
+| `--ink` | `#14161A` | `#E2EEF8` | Primary contours, 3D technical edges, BOM rules |
 | `--ink-2` | `#5B5F66` | `#7F93A8` | Secondary labels, centerlines, dimension extensions |
 | `--rule` | `#14161A1F` | `#D8E2EC1F` | Drafting grid, table dividers |
-| `--signal` | `#FF4F00` | `#FF6A1F` | Pitch circles, line of action, graphic borders/bars, active fill |
+| `--signal` | `#FF4F00` | `#FF6A1F` | Pitch circles, active switches, Diamond regions, accents |
 | `--signal-text` | `#A83200` | `#FF8747` | WCAG AA accessible accent text labels on `--paper` |
 | `--signal-ink` | `#14161A` | `#0E1620` | High-contrast ink on `--signal` solid pills/buttons |
-| `--fea-1`..`--fea-5` | `#2B59C3`..`#E5432A` | Same | FEA contact-stress arc & explode progress spectrum |
-
-Theme reactivity is automatic: `model-exploder.ts` watches `document.documentElement` mutations (`data-theme`, `class`, `style`) and `prefers-color-scheme: dark` and live-recolors Three.js fills, edges, and axial guide lines.
+| `--fea-1`..`--fea-5` | `#2B59C3`..`#E5432A` | Same | Gyroid-to-Diamond ramp, FEA shading & progress bar |
 
 ---
 
-## 1. `src/fx/hero-mechanism.ts` — Live 3D 4-DOF Robotic Arm Conveyor Sorting Cell
+## 1. `src/fx/tpms-lab.ts` — LIVE Gyroid–Diamond Hybrid TPMS Implicit-Surface Lab
 
-Zero-dependency 3D weak-perspective CAD engine rendered on a HiDPI `<canvas>` (no Three.js) depicting an automated 4-DOF robotic arm sorting workpieces off a moving 3D conveyor belt into two 3D bins:
-
-- **3D CAD Renderer**: Right-handed Z-up 3D polyhedra with 3-face directional CAD shading, backface culling, painter's depth sorting, floor grid + `X/Y/Z` datum triad, projected drop shadows, and crisp ink edge outlines derived strictly from CSS vars (`--paper`, `--ink`, `--ink-2`, `--rule`, `--signal`, `--signal-text`, `--fea-*`).
-- **Automated 3D Sorting Loop**: Motorized 3D conveyor with moving slats, end rollers, guide rails, pick stopper, and overhead `SCAN` optical laser arch; alternating Type-A machined steel prisms (`BIN-A`) and Type-B signal-orange cylinders (`BIN-B`) are scanned, clamped by the 3D 2-finger gripper, lifted & swept in 3D via exact analytical 4-DOF IK (`J1` waist yaw + `J2` shoulder + `J3` elbow + `J4` vertical wrist) with a glowing 3D TCP trail, and sorted into matching flashing bins.
-- **Interactive & Guardrails**: Cursor hover over `el` orbits the 3D camera (`±9°` azimuth, `±5°` elevation) for true 3D depth parallax; `setScrollPhase(p)` gently tilts the 3D camera on scroll; live `J1 / J2 / J3 / TCP (X,Y,Z) / CONVEY|PICK|SORT-A|SORT-B` telemetry; auto-recolors on theme switch (`MutationObserver` + `tmc:themechange`); pauses `rAF` when offscreen/hidden; renders a crisp static 3D showcase frame under `prefers-reduced-motion: reduce`.
-
-### API
+Implements the exact analytical equations from Eq. (1)–(2) & Appendix Table A.1 (`[-2.5, 2.5]³`, 5×5×5 periods) on a HiDPI Canvas 2D + 3D isometric wireframe cube:
+- 5 tactile feature switches (`V/H/C/R/X`), 8 verbatim paper presets (`B0`, `B1`, `B2`, `F09`, `F21`, `F20`, `F29`, `F31`), `X–Y` / `X–Z` plane toggle, slice slider + `▶ 自动扫层` CT-scan sweep, and interactive `C × R` Non-Additive Sign-Reversal Proof Card (`+8.9% → −5.3%`, `I_W = −128.54`, `η_I = −13.0%`, `85.7% > 20%`).
+- Zero external deps; strictly lazy-importable; pauses when offscreen/hidden; reduced-motion safe.
 
 ```ts
-import { mountHeroMechanism } from './fx/hero-mechanism';
-
-const mech = mountHeroMechanism(bayEl, { interactionRoot: heroSectionEl });
-// Inside scroll handler / ScrollTrigger onUpdate:
-mech.setScrollPhase(progress);
-// On teardown:
-mech.destroy();
+const { mountTpmsLab } = await import('./fx/tpms-lab');
+const lab = mountTpmsLab(containerEl, { data: TPMS_LAB_DATA });
+// lab.setPreset('F29'); lab.destroy();
 ```
 
 ---
 
-## 2. `src/fx/gear-intro.ts` — Rack-Coupled Key-Drop Mechanical Activation Intro
+## 2. `src/fx/mech-audio.ts` — Procedural Web Audio Tactile Mechanical Soundscape
 
-- **Phase 1 (0.00–0.38 s)**: Signal-orange chamfered Activation Block (`ACT·01`) drops under gravity (`t²`) down a vertical machined guide chute onto a spring-supported rack plunger head, emitting concentric CAD impact rings (`⊕ ENGAGED`) and flipping status `STANDBY → ACTIVATED`.
-- **Phase 2 (0.38–2.02 s, 1.64 s continuous stroke)**: Vertical 20° toothed rack plunges continuously (`s: 0 → 63.0 mm`), compressing a 6-coil helical spring while driving parametric involute pinion `z₁ = 12` and flywheel gear `z₂ = 20` in strict zero-slip kinematic lockstep (`θ₁(t) = -s(t) / r₁`, `θ₂(t) = -(z₁ / z₂) · θ₁(t)`, `σH MESH` contact stress glow proportional to `|ds/dt|`). At bottom dead center (`s = 63.0 mm`, `RPM = 0`), the side detent snaps `LOCKED` and the flywheel cam striker arrives at `0°` to kick open the right-hand `RELEASE PAWL` (`RELEASE`).
-- **Phase 3 (1.98–2.58 s)**: Mechanical axial split + left/right drafting-sheet shutters parting along a `--signal` cutting seam; fires `onRevealStart?.()` once right as shutters open (`exitRaw >= 0.18`, ~2.09 s), removes overlay with 0 ms post-wait on natural completion (120 ms fade only on manual early `Skip`/`ESC`), and bypasses immediately under `prefers-reduced-motion: reduce`.
-
-### API
-
-```ts
-import { runGearIntro, resetGearIntro, hasSeenGearIntro } from './fx/gear-intro';
-
-// Initial boot with zero-gap hero handoff:
-await runGearIntro(document.body, {
-  onRevealStart: () => { /* trigger hero drum roll & entrance */ },
-});
-
-// On-demand "激活开场" replay button:
-await runGearIntro(document.body, { force: true, onRevealStart });
-```
+Zero-asset Web Audio synthesizer (~2 KB) producing dry precision-instrument clicks:
+- `isSoundEnabled()`, `setSoundEnabled(on)`, `toggleSound()` — **OFF by default**, persisted only when enabled.
+- `playTick()`, `playDetent()`, `playShutter()`, `playClack()`, `playFeed()`.
 
 ---
 
-## 3. `src/fx/model-exploder.ts` — Three.js Scroll-Driven Exploded Assembly
+## 3. `src/fx/hero-mechanism.ts` — Playable 3D 4-DOF Robotic Arm Conveyor Sorting Cell
 
-- **Staggered mechanical disassembly order**: bolts (`08`) → transparent cover (`07`) → pinion (`06`) & gear (`05`) → bearing (`03`) & housing (`02`) → output shaft (`04`).
-- **Scroll-choreographed 3/4 camera arc**: sweeps smoothly with scroll progress and yields immediately when the user drags `OrbitControls` (`重置视角` restores the arc).
-- **3D axial assembly guide lines**: dashed vertical main shaft axis, pinion axis + radial bridge, and 6 exact `r = 44 mm` bolt drop guide lines.
-- **BOM hover X-ray spotlight**: hovering/focusing a BOM row or callout highlights that part in `--signal` and ghosts the rest so internal gears/bearings are cleanly inspectable.
-- **Auto-orbit toggle**: `自动巡航` / `暂停巡航` control in the bottom toolbar.
-- **Bundle Splitting**: `three`, `GLTFLoader`, and `OrbitControls` are strictly dynamically imported near viewport (`IntersectionObserver`, `rootMargin: 400px`); pauses `rAF` when offscreen/hidden/settled.
+Zero-dependency 3D weak-perspective Canvas 2D CAD cell with moving conveyor slats, `SCAN` optical laser arch, `BIN-A` / `BIN-B`, exact 3D 4-DOF IK arm, and strict `0.000 px` layout-locked containment:
+- **Playable**: Click the 3D canvas or `[+ 投料]` micro-button to drop new workpieces onto the belt (with landing ripple + on-canvas `A:00 B:00` counter + `playFeed()`), and `[1×/2×]` speed toggle.
+- Pointer hover orbits camera (`±9°` az, `±5°` el); `setScrollPhase(p)` tilts gently on scroll.
 
-### API
+---
 
-```ts
-import { mountModelExploder } from './fx/model-exploder';
+## 4. `src/fx/model-exploder.ts` — 3-Mode 3D CAD Inspection Workbench + Meshed Gear Drive
 
-const exploder = mountModelExploder(sectionEl, {
-  modelUrl: './models/gear-module.glb',
-  // title, eyebrow, parts, eager, initialExplode, compact
-  // disclaimer?: string is retained as an optional no-op for compatibility
-});
+Dynamically imports `three`, `GLTFLoader`, and `OrbitControls` near viewport (0 bytes in initial bundle):
+- **3 Render Modes**: `CAD 线稿` | `X光透视` | `FEA 着色` (with explicit `FEA 视觉着色（示意着色，非实测仿真）` legend).
+- **Synchronized 2:1 Gear Drive (`联动运转`)**: Rotates pinion around its true `(44, y, 0)` axis at `-2×` while driving large gear & output shaft at `+1×`.
+- **BOM Click Focus**: Clicking a BOM row smoothly focuses the 3D camera onto that part (yielding to drag); right-hand `显示/隐藏` pill toggles visibility.
 
-exploder.setExplode(0.8);
-exploder.refreshTheme();
-exploder.destroy();
-```
+---
+
+## 5. `src/fx/gear-intro.ts` — Rack-Coupled Key-Drop Mechanical Activation Intro
+
+3-phase exact zero-slip rack-and-pinion + involute gear train intro (`~2.58 s`, `s: 0 → 63.0 mm`, `θ₁(t) = -s(t)/r₁`, `θ₂(t) = -(z₁/z₂)·θ₁(t)`), playing on every visit, skippable via button/`ESC`, firing `onRevealStart?.()` once at shutter split (`exitRaw >= 0.18`), and 0 ms post-wait on natural completion.

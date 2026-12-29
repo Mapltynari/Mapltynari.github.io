@@ -1,4 +1,4 @@
-import type { CertItem, CertKey, GradesData, SkillGroup } from '../ui/content-types';
+import type { CertItem, CertKey, GradesData, ProjectId, ProjectTabId, SkillGroup } from '../ui/content-types';
 import { esc } from '../ui/dom';
 
 const GDT_SYMBOLS = [
@@ -8,6 +8,36 @@ const GDT_SYMBOLS = [
   { sym: '◯', datum: 'D', tol: '0.01' },
   { sym: '⌭', datum: 'E', tol: '0.03' },
 ];
+
+type SkillLink =
+  | { kind: 'project'; projectId: ProjectId; tab: ProjectTabId; ref: string }
+  | { kind: 'sheet'; sheetId: string; ref: string }
+  | { kind: 'cert'; certKey: CertKey; ref: string };
+
+const SKILL_LINKS: Record<string, SkillLink> = {
+  SolidWorks: { kind: 'project', projectId: 'rehab', tab: 'design', ref: 'P01 智态步导 · P02 御风护翼' },
+  Abaqus: { kind: 'project', projectId: 'innov', tab: 'sim', ref: 'P03 省级大创 · P01 拓扑优化' },
+  机械结构设计: { kind: 'project', projectId: 'rehab', tab: 'design', ref: 'P01 智态步导 · P02 御风护翼' },
+  装配分析: { kind: 'project', projectId: 'wind', tab: 'design', ref: 'P02 御风护翼 · P01 整机装配' },
+  运行检查: { kind: 'sheet', sheetId: 'sheet-internship', ref: '06 威拉里装备调试实习' },
+  参数校准: { kind: 'sheet', sheetId: 'sheet-internship', ref: '06 威拉里 ~70 组参数校准' },
+  数据记录: { kind: 'sheet', sheetId: 'sheet-internship', ref: '06 威拉里 10 轮工艺调试' },
+  'CET-6 583': { kind: 'cert', certKey: 'cet6', ref: '查看六级成绩单原件' },
+};
+
+function renderSkillTag(item: string): string {
+  const link = SKILL_LINKS[item];
+  if (!link) {
+    return `<span class="tool-tag">${esc(item)}</span>`;
+  }
+  if (link.kind === 'project') {
+    return `<button type="button" class="tool-tag tool-tag--link" data-open-project="${link.projectId}" data-open-tab="${link.tab}" data-skill-ref="${esc(link.ref)}" title="直达关联工程：${esc(link.ref)}">${esc(item)} <i aria-hidden="true">↗</i></button>`;
+  }
+  if (link.kind === 'cert') {
+    return `<button type="button" class="tool-tag tool-tag--link" data-open-cert="${link.certKey}" data-skill-ref="${esc(link.ref)}" title="${esc(link.ref)}">${esc(item)} <i aria-hidden="true">↗</i></button>`;
+  }
+  return `<button type="button" class="tool-tag tool-tag--link" data-jump-sheet="${link.sheetId}" data-skill-ref="${esc(link.ref)}" title="直达关联经历：${esc(link.ref)}">${esc(item)} <i aria-hidden="true">↗</i></button>`;
+}
 
 export function renderGradesSection(
   grades: GradesData,
@@ -182,8 +212,9 @@ export function renderGradesSection(
                       <span style="float:right;color:var(--ink-2);font-weight:400;">${g.tol}</span>
                     </div>
                     <div class="gdt-frame__items">
-                      ${group.items.map((item) => `<span class="tool-tag">${esc(item)}</span>`).join('')}
+                      ${group.items.map((item) => renderSkillTag(item)).join('')}
                     </div>
+                    <div class="gdt-frame__ref mono" data-gdt-ref aria-live="polite">点击带 ↗ 技能直达关联工程图纸</div>
                   </div>
                 </div>
               `;

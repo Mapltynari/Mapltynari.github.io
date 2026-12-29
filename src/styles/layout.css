@@ -17,6 +17,52 @@
   padding: 0 var(--frame-pad);
 }
 
+/* Authentic GB/T 14689 A0 Top Coordinate Zone Strip (A–F, desktop >= 1280px) */
+.a0-zones {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  border-left: var(--lw-datum) solid var(--ink);
+  border-right: var(--lw-datum) solid var(--ink);
+  border-top: var(--lw-part) solid var(--ink);
+  background: var(--paper-2);
+  font-family: var(--font-mono);
+  font-size: 0.64rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: var(--ink-2);
+  user-select: none;
+}
+
+.a0-zones__cell {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 20px;
+  border-right: var(--lw-grid) solid var(--rule-strong);
+}
+
+.a0-zones__cell:last-child {
+  border-right: 0;
+}
+
+.a0-zones__cell::before {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  width: 1px;
+  height: 4px;
+  background: var(--ink);
+  opacity: 0.45;
+}
+
+@media (max-width: 1279px) {
+  .a0-zones {
+    display: none;
+  }
+}
+
 /* Top Telemetry / Drafting Toolbar */
 .dwg-topbar {
   position: sticky;
@@ -134,10 +180,14 @@
 .sheet {
   position: relative;
   scroll-margin-top: 56px;
-  border-left: 2px solid var(--ink);
-  border-right: 2px solid var(--ink);
-  background: color-mix(in srgb, var(--paper) 65%, transparent);
+  border-left: var(--lw-datum) solid var(--ink);
+  border-right: var(--lw-datum) solid var(--ink);
+  background: color-mix(in srgb, var(--paper) 68%, transparent);
   padding: clamp(28px, 4.2vw, 56px) clamp(18px, 3.6vw, 48px) clamp(56px, 5.5vw, 76px);
+}
+
+[data-theme="dark"] .sheet {
+  background: color-mix(in srgb, var(--paper) 82%, transparent);
 }
 
 .sheet::before,

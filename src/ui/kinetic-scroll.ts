@@ -19,10 +19,10 @@ export function initKineticScroll(): () => void {
       wheelMultiplier: 1.05,
       smoothWheel: true,
       autoRaf: false,
-      prevent: (node) => Boolean(node.closest('#project-drawer, #drawer-body, #lightbox')),
+      prevent: (node) => Boolean(node.closest('#project-drawer, #drawer-body, #lightbox, #cmd-palette, #cmdp-list')),
       virtualScroll: ({ event }) => {
         const target = event.target;
-        if (target instanceof Element && target.closest('#project-drawer, #drawer-body, #lightbox')) {
+        if (target instanceof Element && target.closest('#project-drawer, #drawer-body, #lightbox, #cmd-palette, #cmdp-list')) {
           return false;
         }
         return true;

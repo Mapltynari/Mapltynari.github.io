@@ -1,5 +1,5 @@
 /**
- * Signature Motion Piece: True 3D 4-DOF Robotic Arm Conveyor Sorting Cell (Canvas 2D CAD)
+ * Signature Motion Piece: Playable 3D 4-DOF Robotic Arm Conveyor Sorting Cell (Canvas 2D CAD)
  *
  * Zero-dependency 3D weak-perspective CAD engine rendered on a HiDPI <canvas>:
  * - Right-handed Z-up 3D coordinates with 3-face directional CAD shading, backface
@@ -9,15 +9,15 @@
  * - True 3D 4-DOF articulated robotic arm (`J1` waist yaw + `J2` shoulder + `J3` elbow
  *   + `J4` vertical wrist + animated 3D 2-finger parallel gripper) solved via exact
  *   analytical 3D Inverse Kinematics.
- * - Infinite sorting cycle: alternating Type-A machined steel prisms (`BIN-A`) and
- *   Type-B signal-orange cylinders (`BIN-B`) arrive along the conveyor, get scanned,
- *   picked, swept through a high 3D arc with a glowing 3D TCP trail, and sorted.
- * - Subtle cursor 3D orbit parallax (`±9°` azimuth, `±5°` elevation) over `el`,
- *   scroll tilt via `setScrollPhase(p)`, live `J1/J2/J3/TCP/STATE` telemetry.
- * - Theme-reactive via CSS vars (--paper, --ink, --ink-2, --rule, --signal,
- *   --signal-text, --signal-ink, --fea-*), pauses offscreen/hidden, static 3D
- *   showcase frame under `prefers-reduced-motion: reduce`.
+ * - Playable live feeding: click directly on the 3D conveyor canvas OR the fixed-width
+ *   `[+ 投料]` micro-button to drop a highlighted 3D workpiece onto the belt (alternating
+ *   Type-A steel prism & Type-B orange cylinder) with drop bounce + landing ripple +
+ *   on-canvas `A:00 B:00` sorted counter + `[1×/2×]` speed toggle + optional `playFeed()`.
+ * - Strict `0.000 px` layout-locked container (`contain: layout style`, fixed single-line
+ *   top bar & 22px readout bar) so zero surrounding text ever shifts at any width.
  */
+
+import { playDetent, playFeed } from './mech-audio';
 
 export interface HeroMechanismOptions {
   /** Optional interaction root (kept for API compatibility; 3D orbit tracks pointer over `el`). */
@@ -75,7 +75,7 @@ const BELT_X0 = -168;
 const BELT_X1 = 158;
 const SCAN_X = -72;
 const PICK_X = 6;
-const PICK_Z = BELT_Z + 9; // Workpiece TCP center height on belt
+const PICK_Z = BELT_Z + 9;
 
 const BIN_A: Vec3 = [-106, 36, 14];
 const BIN_B: Vec3 = [108, 36, 14];
@@ -158,7 +158,6 @@ function readPalette(el: HTMLElement): Palette {
   };
 }
 
-// Vector math helpers
 const sub = (a: Vec3, b: Vec3): Vec3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 const dot = (a: Vec3, b: Vec3): number => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const cross = (a: Vec3, b: Vec3): Vec3 => [
@@ -210,7 +209,6 @@ function shadeColor(base: RGB, darkTone: RGB, lightTone: RGB, normal: Vec3, isDa
   return rgbStr(mixed, isDark ? 0.98 : 1);
 }
 
-/** Adds an oriented 3D box (rotated around Z by yawRad) into `faces`. */
 function pushBox(
   faces: Face3D[],
   cx: number,
@@ -240,24 +238,23 @@ function pushBox(
   ];
 
   const v = [
-    pt(-hx, -hy, -hz), // 0
-    pt(hx, -hy, -hz),  // 1
-    pt(hx, hy, -hz),   // 2
-    pt(-hx, hy, -hz),  // 3
-    pt(-hx, -hy, hz),  // 4
-    pt(hx, -hy, hz),   // 5
-    pt(hx, hy, hz),    // 6
-    pt(-hx, hy, hz),   // 7
+    pt(-hx, -hy, -hz),
+    pt(hx, -hy, -hz),
+    pt(hx, hy, -hz),
+    pt(-hx, hy, -hz),
+    pt(-hx, -hy, hz),
+    pt(hx, -hy, hz),
+    pt(hx, hy, hz),
+    pt(-hx, hy, hz),
   ];
 
-  // CCW outward-facing quads
   const quads: [number, number, number, number][] = [
-    [4, 5, 6, 7], // +Z top
-    [0, 3, 2, 1], // -Z bottom
-    [0, 1, 5, 4], // -Y front
-    [2, 3, 7, 6], // +Y back
-    [1, 2, 6, 5], // +X right
-    [3, 0, 4, 7], // -X left
+    [4, 5, 6, 7],
+    [0, 3, 2, 1],
+    [0, 1, 5, 4],
+    [2, 3, 7, 6],
+    [1, 2, 6, 5],
+    [3, 0, 4, 7],
   ];
 
   for (const [a, b, d, e] of quads) {
@@ -276,7 +273,6 @@ function pushBox(
   }
 }
 
-/** Adds a tapered 3D mechanical arm link aligned along the arm's yaw plane from p0 to p1. */
 function pushArmBeam(
   faces: Face3D[],
   p0: Vec3,
@@ -294,7 +290,6 @@ function pushArmBeam(
   depthBias = 0
 ): void {
   const dir = norm(sub(p1, p0));
-  // Side normal perpendicular to arm vertical yaw plane
   const side: Vec3 = [-Math.sin(yawRad), Math.cos(yawRad), 0];
   const up = norm(cross(side, dir));
 
@@ -309,12 +304,12 @@ function pushArmBeam(
   const r1 = ring(p1, w1 * 0.5, h1 * 0.5);
 
   const quads: Vec3[][] = [
-    [r0[3], r0[2], r1[2], r1[3]], // top
-    [r0[0], r1[0], r1[1], r0[1]], // bottom
-    [r0[1], r1[1], r1[2], r0[2]], // +side cheek
-    [r0[0], r0[3], r1[3], r1[0]], // -side cheek
-    [r1[0], r1[3], r1[2], r1[1]], // end cap p1
-    [r0[0], r0[1], r0[2], r0[3]], // end cap p0
+    [r0[3], r0[2], r1[2], r1[3]],
+    [r0[0], r1[0], r1[1], r0[1]],
+    [r0[1], r1[1], r1[2], r0[2]],
+    [r0[0], r0[3], r1[3], r1[0]],
+    [r1[0], r1[3], r1[2], r1[1]],
+    [r0[0], r0[1], r0[2], r0[3]],
   ];
 
   for (const q of quads) {
@@ -329,7 +324,6 @@ function pushArmBeam(
   }
 }
 
-/** Adds an N-sided 3D cylinder aligned along Z or along an arbitrary horizontal yaw-side axis. */
 function pushCylinder(
   faces: Face3D[],
   cx: number,
@@ -366,7 +360,6 @@ function pushCylinder(
     cap1.push([cx + ax[0] * hl + rx, cy + ax[1] * hl + ry, cz + ax[2] * hl + rz]);
   }
 
-  // Side quads
   for (let i = 0; i < segs; i++) {
     const j = (i + 1) % segs;
     const q: Vec3[] = [cap0[i], cap0[j], cap1[j], cap1[i]];
@@ -380,7 +373,6 @@ function pushCylinder(
     });
   }
 
-  // End caps
   faces.push({
     pts: cap1,
     fill: shadeColor(base, darkT, lightT, ax, isDark),
@@ -408,7 +400,6 @@ interface IK3D {
   tcp: Vec3;
 }
 
-/** Exact analytical 3D 4-DOF IK: J1 waist yaw + 2-link vertical-plane elbow-up IK + vertical wrist J4. */
 function solveArmIK3D(tcpTarget: Vec3): IK3D {
   const dx = tcpTarget[0] - ARM_X;
   const dy = tcpTarget[1] - ARM_Y;
@@ -416,7 +407,6 @@ function solveArmIK3D(tcpTarget: Vec3): IK3D {
   const rRaw = Math.hypot(dx, dy);
   const dzRaw = tcpTarget[2] + L_WRIST - SHOULDER_Z;
 
-  // Clamp wrist inside safe non-singular reach
   let r = rRaw;
   let dz = dzRaw;
   const maxReach = L1 + L2 - 5;
@@ -434,7 +424,7 @@ function solveArmIK3D(tcpTarget: Vec3): IK3D {
 
   const d = Math.hypot(r, dz);
   const cosT3 = Math.max(-0.996, Math.min(0.996, (d * d - L1 * L1 - L2 * L2) / (2 * L1 * L2)));
-  const j3Elbow = -Math.acos(cosT3); // Elbow-up industrial posture
+  const j3Elbow = -Math.acos(cosT3);
   const phi = Math.atan2(dz, r);
   const psi = Math.atan2(L2 * Math.sin(j3Elbow), L1 + L2 * Math.cos(j3Elbow));
   const j2Pitch = phi - psi;
@@ -458,11 +448,20 @@ interface WorkpieceRender {
   type: 'A' | 'B';
   pos: Vec3;
   yaw: number;
+  highlight?: boolean;
+}
+
+interface FedPart {
+  type: 'A' | 'B';
+  x: number;
+  dropAge: number; // 0..0.35s gravity drop onto belt + landing ripple
 }
 
 interface CellState {
+  cycleIdx: number;
+  u: number;
   tcp: Vec3;
-  jaw: number; // 0 = clamped, 1 = open
+  jaw: number;
   stateLabel: 'CONVEY' | 'PICK' | 'SORT-A' | 'SORT-B';
   activeType: 'A' | 'B';
   workpieces: WorkpieceRender[];
@@ -474,7 +473,6 @@ interface CellState {
   recordTrail: boolean;
 }
 
-/** Evaluates the infinite synchronized conveyor + 3D sorting cell state at global time `tSec`. */
 function evaluateCell(tSec: number): CellState {
   const totalCycles = tSec / CYCLE_SEC;
   const cycleIdx = Math.floor(totalCycles);
@@ -502,7 +500,6 @@ function evaluateCell(tSec: number): CellState {
   let recordTrail = false;
 
   if (u < 0.28) {
-    // Part conveys from X=-112 through SCAN (-72) into PICK_X (+6)
     const t = u / 0.28;
     const partX = lerp(-112, PICK_X, t);
     activePartPos = [partX, BELT_Y, PICK_Z];
@@ -511,7 +508,6 @@ function evaluateCell(tSec: number): CellState {
     stateLabel = 'CONVEY';
     stopperUp = u > 0.22 ? quintic((u - 0.22) / 0.06) : 0;
   } else if (u < 0.37) {
-    // Descend & clamp onto workpiece at pick zone
     const sub = (u - 0.28) / 0.09;
     stopperUp = 1;
     activePartPos = [PICK_X, BELT_Y, PICK_Z];
@@ -526,7 +522,6 @@ function evaluateCell(tSec: number): CellState {
       jaw = 1 - t;
     }
   } else if (u < 0.46) {
-    // Vertical lift off conveyor
     const t = quintic((u - 0.37) / 0.09);
     tcp = [PICK_X, BELT_Y, lerp(PICK_Z, 86, t)];
     activePartPos = [...tcp];
@@ -535,7 +530,6 @@ function evaluateCell(tSec: number): CellState {
     stopperUp = 1 - t;
     recordTrail = true;
   } else if (u < 0.68) {
-    // Sweeping 3D arc transfer to BIN-A or BIN-B
     const t = quintic((u - 0.46) / 0.22);
     const omt = 1 - t;
     const ctrlX = targetBin[0] * 0.58;
@@ -552,7 +546,6 @@ function evaluateCell(tSec: number): CellState {
     stateLabel = sortLabel;
     recordTrail = true;
   } else if (u < 0.77) {
-    // Lower into target bin
     const t = quintic((u - 0.68) / 0.09);
     tcp = [targetBin[0], targetBin[1], lerp(86, 36, t)];
     activePartPos = [...tcp];
@@ -561,7 +554,6 @@ function evaluateCell(tSec: number): CellState {
     stateLabel = sortLabel;
     recordTrail = true;
   } else if (u < 0.85) {
-    // Release jaws & drop workpiece cleanly into bin
     const t = quintic((u - 0.77) / 0.08);
     tcp = [...binDrop];
     jaw = t;
@@ -573,7 +565,6 @@ function evaluateCell(tSec: number): CellState {
     if (activeType === 'A') binAFlash = flash;
     else binBFlash = flash;
   } else {
-    // Swing smoothly back to conveyor ready pose while workpiece rests in bin
     const t = quintic((u - 0.85) / 0.15);
     const omt = 1 - t;
     const ctrlX = targetBin[0] * 0.45;
@@ -593,14 +584,12 @@ function evaluateCell(tSec: number): CellState {
     else binBFlash = tailFlash * 0.45;
   }
 
-  // Always show the incoming next workpiece entering from the left end of the conveyor
   const workpieces: WorkpieceRender[] = [
     { type: activeType, pos: activePartPos, yaw: activePartYaw },
   ];
   let scanIntensity = 0;
   let scanPartType: 'A' | 'B' = activeType;
 
-  // Check scan trigger for active part during convey
   if (u < 0.28) {
     const dScan = Math.abs(activePartPos[0] - SCAN_X);
     if (dScan < 24) {
@@ -609,7 +598,6 @@ function evaluateCell(tSec: number): CellState {
     }
   }
 
-  // Incoming next workpiece arrives smoothly across u in [0.58..1.00] from X=-166 to X=-112
   if (u >= 0.58) {
     const nt = (u - 0.58) / 0.42;
     const nextX = lerp(-166, -112, nt);
@@ -622,6 +610,8 @@ function evaluateCell(tSec: number): CellState {
   }
 
   return {
+    cycleIdx,
+    u,
     tcp,
     jaw,
     stateLabel,
@@ -660,13 +650,13 @@ function injectStyles(): void {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
-  height: 16px;
-  min-height: 16px;
-  max-height: 16px;
-  line-height: 16px;
-  font-size: 9.5px;
-  letter-spacing: 0.06em;
+  gap: 6px;
+  height: 18px;
+  min-height: 18px;
+  max-height: 18px;
+  line-height: 18px;
+  font-size: 9px;
+  letter-spacing: 0.05em;
   color: var(--ink-2, #5B5F66);
   flex-wrap: nowrap;
   white-space: nowrap;
@@ -681,10 +671,55 @@ function injectStyles(): void {
   white-space: nowrap;
 }
 
+.fx-hmech-tools {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+}
+
+.fx-hmech-micro {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 16px;
+  padding: 0;
+  box-sizing: border-box;
+  border: 1px solid var(--ink, #14161A);
+  background: transparent;
+  color: var(--ink, #14161A);
+  font: inherit;
+  font-size: 8.5px;
+  font-weight: 600;
+  line-height: 1;
+  cursor: pointer;
+  white-space: nowrap;
+  flex: none;
+  transition: background-color 110ms, color 110ms, border-color 110ms;
+}
+
+.fx-hmech-micro--feed {
+  width: 48px;
+}
+
+.fx-hmech-micro--spd {
+  width: 24px;
+}
+
+.fx-hmech-micro:hover,
+.fx-hmech-micro:focus-visible,
+.fx-hmech-micro.is-on {
+  background: var(--signal, #FF4F00);
+  border-color: var(--signal, #FF4F00);
+  color: var(--signal-ink, #14161A);
+  outline: none;
+}
+
 .fx-hmech-live {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 4px;
   flex: none;
   color: var(--signal-text, #A83200);
   font-weight: 700;
@@ -711,7 +746,7 @@ function injectStyles(): void {
   width: 100%;
   height: 100%;
   display: block;
-  cursor: grab;
+  cursor: pointer;
 }
 
 .fx-hmech-readout {
@@ -786,6 +821,9 @@ function injectStyles(): void {
   .fx-hmech-j3 {
     display: none;
   }
+  .fx-hmech-live-txt {
+    display: none;
+  }
 }
 
 @container (max-width: 270px) {
@@ -798,7 +836,7 @@ function injectStyles(): void {
 }
 
 /**
- * Mounts the 3D 4-DOF robotic arm conveyor sorting cell inside `el`.
+ * Mounts the playable 3D 4-DOF robotic arm conveyor sorting cell inside `el`.
  */
 export function mountHeroMechanism(
   el: HTMLElement,
@@ -811,23 +849,30 @@ export function mountHeroMechanism(
   el.innerHTML = '';
   const root = document.createElement('div');
   root.className = 'fx-hmech';
-  root.setAttribute('aria-hidden', 'true');
 
   const topBar = document.createElement('div');
   topBar.className = 'fx-hmech-bar';
   topBar.innerHTML = `
-    <span class="fx-hmech-title">KINEMATIC // 3D 4-DOF SORTING CELL · IK</span>
-    <span class="fx-hmech-live"><i class="fx-hmech-dot"></i>${reduceMotion ? 'STATIC 3D' : 'LIVE 3D'}</span>
+    <span class="fx-hmech-title">KINEMATIC // 3D 4-DOF SORTING CELL</span>
+    <span class="fx-hmech-tools">
+      <button type="button" class="fx-hmech-micro fx-hmech-micro--feed" data-s-feed title="投放新工件到传送带">+ 投料</button>
+      <button type="button" class="fx-hmech-micro fx-hmech-micro--spd" data-s-spd aria-pressed="false" title="切换 1× / 2× 分拣速度">1×</button>
+      <span class="fx-hmech-live" aria-hidden="true"><i class="fx-hmech-dot"></i><span class="fx-hmech-live-txt">${reduceMotion ? 'STATIC 3D' : 'LIVE 3D'}</span></span>
+    </span>
   `;
+  const feedBtn = topBar.querySelector('[data-s-feed]') as HTMLButtonElement;
+  const spdBtn = topBar.querySelector('[data-s-spd]') as HTMLButtonElement;
 
   const canvasWrap = document.createElement('div');
   canvasWrap.className = 'fx-hmech-canvas-wrap';
   const canvas = document.createElement('canvas');
   canvas.className = 'fx-hmech-canvas';
+  canvas.setAttribute('aria-label', '3D 四自由度机械臂流水线分拣示意，点击画布可投放新工件');
   canvasWrap.appendChild(canvas);
 
   const readout = document.createElement('div');
   readout.className = 'fx-hmech-readout';
+  readout.setAttribute('aria-hidden', 'true');
   readout.innerHTML = `
     <span class="fx-hmech-j1">J1 <b data-s-j1>-042°</b></span>
     <span class="fx-hmech-j2">J2 <b data-s-j2>+056°</b></span>
@@ -860,15 +905,22 @@ export function mountHeroMechanism(
   let rafId = 0;
   let lastNow = performance.now();
 
-  // Start right in the showstopper high-arc Type-B sorting moment!
   let simTime = CYCLE_SEC * 1.54;
   let beltOffset = 0;
+  let speedMult = 1;
   let scrollTiltTarget = 0;
   let scrollTiltCurrent = 0;
   let orbitAzTarget = 0;
   let orbitAzCurrent = 0;
   let orbitElTarget = 0;
   let orbitElCurrent = 0;
+
+  // Interactive feeding state + live sorted counters (drawn inside canvas HUD -> 0px DOM reflow!)
+  let sortedA = 2;
+  let sortedB = 1;
+  let lastCountedCycle = Math.floor(simTime / CYCLE_SEC);
+  let nextFeedType: 'A' | 'B' = 'A';
+  const fedParts: FedPart[] = [];
 
   let cssW = 420;
   let cssH = 246;
@@ -888,18 +940,49 @@ export function mountHeroMechanism(
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   };
 
+  const spawnFedPart = () => {
+    const type = nextFeedType;
+    nextFeedType = type === 'A' ? 'B' : 'A';
+    // Keep at most 3 user-fed parts spaced cleanly along the left belt
+    if (fedParts.length >= 3) fedParts.shift();
+    fedParts.push({ type, x: -152, dropAge: 0 });
+    playFeed();
+    if (reduceMotion) {
+      if (type === 'A') sortedA++;
+      else sortedB++;
+      renderFrame(simTime, false);
+    }
+  };
+
+  feedBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    spawnFedPart();
+  });
+
+  canvas.addEventListener('click', () => {
+    spawnFedPart();
+  });
+
+  spdBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    speedMult = speedMult === 1 ? 2 : 1;
+    spdBtn.textContent = `${speedMult}×`;
+    spdBtn.classList.toggle('is-on', speedMult === 2);
+    spdBtn.setAttribute('aria-pressed', String(speedMult === 2));
+    playDetent();
+  });
+
   const renderFrame = (tSec: number, recordTrail: boolean) => {
     if (cssW < 20 || cssH < 20) return;
 
     const pal = palette;
-    const baseAz = -0.34 + orbitAzCurrent; // ~ -19.5° ± 9°
-    const baseEl = 0.49 + orbitElCurrent + scrollTiltCurrent; // ~ 28° ± 5°
+    const baseAz = -0.34 + orbitAzCurrent;
+    const baseEl = 0.49 + orbitElCurrent + scrollTiltCurrent;
     const cam = makeCamera(baseAz, baseEl, 640, [2, -10, 44], cssW, cssH);
 
-    // Clear transparent so hero drafting paper shows cleanly
     ctx.clearRect(0, 0, cssW, cssH);
 
-    // 1. 3D Floor Grid (Z = 0) & X/Y/Z Datum Triad
+    // 1. 3D Floor Grid & X/Y/Z Datum Triad
     ctx.save();
     ctx.lineWidth = 0.85;
     ctx.strokeStyle = pal.rule;
@@ -920,7 +1003,6 @@ export function mountHeroMechanism(
       ctx.stroke();
     }
 
-    // X/Y/Z Datum Triad at front-right-clear corner (-118, -96, 0)
     const tri0 = project(cam, [-118, -96, 0]);
     const triX = project(cam, [-92, -96, 0]);
     const triY = project(cam, [-118, -72, 0]);
@@ -940,7 +1022,6 @@ export function mountHeroMechanism(
     drawAxis(triY, pal.fea2, 'Y');
     drawAxis(triZ, pal.ink, 'Z');
 
-    // Robot radial workspace circle on floor (r = 115 around ARM_X, ARM_Y)
     ctx.setLineDash([4, 4]);
     ctx.strokeStyle = rgbStr(pal.ink2Rgb, 0.36);
     ctx.lineWidth = 0.9;
@@ -955,8 +1036,14 @@ export function mountHeroMechanism(
     ctx.setLineDash([]);
     ctx.restore();
 
-    // Evaluate cell kinematics
     const cell = evaluateCell(tSec);
+    // Increment sorted counter once per completed drop (u crosses 0.80)
+    if (cell.u >= 0.8 && cell.cycleIdx >= lastCountedCycle) {
+      if (cell.activeType === 'A') sortedA = (sortedA + 1) % 100;
+      else sortedB = (sortedB + 1) % 100;
+      lastCountedCycle = cell.cycleIdx + 1;
+    }
+
     const ik = solveArmIK3D(cell.tcp);
 
     if (recordTrail) {
@@ -971,7 +1058,22 @@ export function mountHeroMechanism(
       }
     }
 
-    // 2. Soft Projected Floor Shadows (Z = 0.2)
+    // Check scanner glow for user-fed parts too
+    let scanIntensity = cell.scanIntensity;
+    let scanPartType = cell.scanPartType;
+    const allWorkpieces: WorkpieceRender[] = [...cell.workpieces];
+    for (const fp of fedParts) {
+      const dropP = Math.min(1, fp.dropAge / 0.24);
+      const z = lerp(PICK_Z + 44, PICK_Z, dropP * dropP);
+      allWorkpieces.push({ type: fp.type, pos: [fp.x, BELT_Y, z], yaw: 0, highlight: fp.dropAge < 0.6 });
+      const dScan = Math.abs(fp.x - SCAN_X);
+      if (dScan < 24) {
+        scanIntensity = Math.max(scanIntensity, 1 - dScan / 24);
+        scanPartType = fp.type;
+      }
+    }
+
+    // 2. Soft Projected Floor Shadows
     ctx.save();
     ctx.fillStyle = pal.isDark ? 'rgba(0,0,0,0.34)' : 'rgba(20,22,26,0.085)';
     const drawShadowQuad = (pts: Vec3[]) => {
@@ -990,7 +1092,6 @@ export function mountHeroMechanism(
       [BELT_X1, BELT_Y + BELT_HALF_W, 0],
       [BELT_X0, BELT_Y + BELT_HALF_W, 0],
     ]);
-    // Bin shadows
     for (const bin of [BIN_A, BIN_B]) {
       drawShadowQuad([
         [bin[0] - 28, bin[1] - 24, 0],
@@ -999,7 +1100,6 @@ export function mountHeroMechanism(
         [bin[0] - 28, bin[1] + 24, 0],
       ]);
     }
-    // Arm shadow ribbon on floor
     ctx.strokeStyle = pal.isDark ? 'rgba(0,0,0,0.42)' : 'rgba(20,22,26,0.11)';
     ctx.lineWidth = 7;
     ctx.lineCap = 'round';
@@ -1015,27 +1115,23 @@ export function mountHeroMechanism(
 
     // 3. Build 3D CAD Geometry Faces
     const faces: Face3D[] = [];
-
-    // Material tones derived strictly from CSS vars
     const bodyBase = pal.isDark ? mixRgb(pal.paperRgb, [66, 108, 150], 0.52) : mixRgb(pal.paperRgb, [224, 218, 206], 0.55);
     const bodyDark = pal.isDark ? mixRgb(pal.paperRgb, [28, 48, 72], 0.65) : mixRgb(pal.paperRgb, [175, 168, 154], 0.62);
-    const bodyLight = pal.isDark ? mixRgb(pal.paperRgb, [112, 158, 202], 0.55) : [253, 251, 247] as RGB;
+    const bodyLight = pal.isDark ? mixRgb(pal.paperRgb, [112, 158, 202], 0.55) : ([253, 251, 247] as RGB);
 
     const steelBase = pal.isDark ? mixRgb(pal.paperRgb, [92, 128, 164], 0.58) : mixRgb(pal.paperRgb, [160, 158, 152], 0.55);
     const steelDark = pal.isDark ? mixRgb(pal.paperRgb, [42, 62, 86], 0.7) : mixRgb(pal.paperRgb, [110, 112, 118], 0.65);
     const steelLight = pal.isDark ? mixRgb(pal.paperRgb, [145, 178, 210], 0.62) : mixRgb(pal.paperRgb, [214, 212, 206], 0.72);
 
     const beltBase = pal.isDark ? mixRgb(pal.paperRgb, [26, 40, 58], 0.75) : mixRgb(pal.paperRgb, [78, 82, 90], 0.38);
-    const beltDark = pal.isDark ? [10, 17, 26] as RGB : mixRgb(pal.paperRgb, [56, 60, 68], 0.55);
+    const beltDark = pal.isDark ? ([10, 17, 26] as RGB) : mixRgb(pal.paperRgb, [56, 60, 68], 0.55);
     const beltLight = pal.isDark ? mixRgb(pal.paperRgb, [54, 78, 106], 0.6) : mixRgb(pal.paperRgb, [120, 124, 130], 0.35);
 
     const sigBase = pal.signalRgb;
     const sigDark = mixRgb(pal.signalRgb, [85, 22, 0], 0.48);
     const sigLight = mixRgb(pal.signalRgb, [255, 214, 185], 0.45);
-
     const strokeInk = pal.ink;
 
-    // 3A. Two 3D Sorting Bins (BIN-A steel-type left, BIN-B orange-type right)
     const pushBin = (pos: Vec3, type: 'A' | 'B', flash: number) => {
       const [bx, by] = pos;
       const bw = 54;
@@ -1044,19 +1140,15 @@ export function mountHeroMechanism(
       const wt = 3.5;
       const bBase = flash > 0.05 ? mixRgb(bodyBase, sigBase, flash * 0.45) : bodyBase;
       const bStroke = flash > 0.15 ? pal.signal : strokeInk;
-      // Floor tray
       pushBox(faces, bx, by, 2.5, bw, bd, 5, 0, steelBase, steelDark, steelLight, bStroke, pal.isDark, 0.9);
-      // 4 Walls
       pushBox(faces, bx, by + bd * 0.5 - wt * 0.5, bh * 0.5, bw, wt, bh, 0, bBase, bodyDark, bodyLight, bStroke, pal.isDark, 0.95);
       pushBox(faces, bx, by - bd * 0.5 + wt * 0.5, bh * 0.5, bw, wt, bh, 0, bBase, bodyDark, bodyLight, bStroke, pal.isDark, 0.95);
       pushBox(faces, bx - bw * 0.5 + wt * 0.5, by, bh * 0.5, wt, bd - wt * 2, bh, 0, bBase, bodyDark, bodyLight, bStroke, pal.isDark, 0.95);
       pushBox(faces, bx + bw * 0.5 - wt * 0.5, by, bh * 0.5, wt, bd - wt * 2, bh, 0, bBase, bodyDark, bodyLight, bStroke, pal.isDark, 0.95);
-      // Front color-coded badge plate (steel for BIN-A, signal-orange for BIN-B)
       const tagCol = type === 'B' ? sigBase : steelBase;
       const tagDark = type === 'B' ? sigDark : steelDark;
       const tagLight = type === 'B' ? sigLight : steelLight;
       pushBox(faces, bx, by - bd * 0.5 - 0.8, 11, 22, 1.5, 6, 0, tagCol, tagDark, tagLight, bStroke, pal.isDark, 0.8, -0.5);
-      // Already-sorted sample part resting neatly inside corner of bin
       if (type === 'A') {
         pushBox(faces, bx - 12, by + 6, 11.5, 13, 13, 12, 0.18, steelBase, steelDark, steelLight, strokeInk, pal.isDark, 0.85, -1);
       } else {
@@ -1066,72 +1158,49 @@ export function mountHeroMechanism(
     pushBin(BIN_A, 'A', cell.binAFlash);
     pushBin(BIN_B, 'B', cell.binBFlash);
 
-    // 3B. Motorized 3D Conveyor Belt + Rollers + Support Legs + Guide Rails
     const beltLen = BELT_X1 - BELT_X0;
     const beltCx = (BELT_X0 + BELT_X1) * 0.5;
-    // 4 Support legs
     for (const lx of [BELT_X0 + 24, BELT_X1 - 24]) {
       for (const ly of [BELT_Y - BELT_HALF_W + 4, BELT_Y + BELT_HALF_W - 4]) {
         pushBox(faces, lx, ly, 8.5, 7, 6, 17, 0, steelBase, steelDark, steelLight, strokeInk, pal.isDark, 0.85);
       }
     }
-    // Main conveyor bed & side frame
     pushBox(faces, beltCx, BELT_Y, BELT_Z - 4.5, beltLen, BELT_HALF_W * 2, 9, 0, beltBase, beltDark, beltLight, strokeInk, pal.isDark, 1.0);
-    // Front & back guide rails
     pushBox(faces, beltCx, BELT_Y + BELT_HALF_W + 1.6, BELT_Z + 0.5, beltLen - 8, 3, 5, 0, bodyBase, bodyDark, bodyLight, strokeInk, pal.isDark, 0.85);
     pushBox(faces, beltCx, BELT_Y - BELT_HALF_W - 1.6, BELT_Z + 0.5, beltLen - 8, 3, 5, 0, bodyBase, bodyDark, bodyLight, strokeInk, pal.isDark, 0.85);
-    // End rollers
     pushCylinder(faces, BELT_X0 - 2, BELT_Y, BELT_Z - 4.5, 5.2, BELT_HALF_W * 2 + 2, [0, 1, 0], 10, steelBase, steelDark, steelLight, strokeInk, pal.isDark, 0.85);
     pushCylinder(faces, BELT_X1 + 2, BELT_Y, BELT_Z - 4.5, 5.2, BELT_HALF_W * 2 + 2, [0, 1, 0], 10, steelBase, steelDark, steelLight, strokeInk, pal.isDark, 0.85);
 
-    // Pneumatic pick-zone stopper finger
     if (cell.stopperUp > 0.02) {
       pushBox(faces, PICK_X + 12, BELT_Y, BELT_Z + cell.stopperUp * 4.5, 2.5, 16, 9 * cell.stopperUp, 0, sigBase, sigDark, sigLight, strokeInk, pal.isDark, 0.85, -1);
     }
 
-    // 3C. Overhead Vision Laser Scanner Arch (`SCAN` at X = -72)
     pushBox(faces, SCAN_X, BELT_Y + BELT_HALF_W + 4, 52, 7, 6, 58, 0, steelBase, steelDark, steelLight, strokeInk, pal.isDark, 0.9);
     pushBox(faces, SCAN_X, BELT_Y - BELT_HALF_W - 4, 52, 7, 6, 58, 0, steelBase, steelDark, steelLight, strokeInk, pal.isDark, 0.9);
     pushBox(faces, SCAN_X, BELT_Y, 80, 12, BELT_HALF_W * 2 + 16, 9, 0, bodyBase, bodyDark, bodyLight, strokeInk, pal.isDark, 1.0);
-    // Laser sensor lens strip under bridge
-    const lensCol = cell.scanIntensity > 0.05 ? (cell.scanPartType === 'B' ? sigBase : pal.fea2Rgb) : steelDark;
+    const lensCol = scanIntensity > 0.05 ? (scanPartType === 'B' ? sigBase : pal.fea2Rgb) : steelDark;
     pushBox(faces, SCAN_X, BELT_Y, 74.5, 5, BELT_HALF_W * 1.4, 2.2, 0, lensCol, sigDark, sigLight, strokeInk, pal.isDark, 0.75);
 
-    // 3D. Active & Incoming 3D Workpieces
-    for (const wp of cell.workpieces) {
+    for (const wp of allWorkpieces) {
+      const wpStroke = wp.highlight ? pal.signal : strokeInk;
       if (wp.type === 'A') {
-        // Type A: Machined chamfered steel block
-        pushBox(faces, wp.pos[0], wp.pos[1], wp.pos[2], 15, 15, 14, wp.yaw, steelBase, steelDark, steelLight, strokeInk, pal.isDark, 1.15, -2.5);
-        // Subtle top datum recess cap
-        pushBox(faces, wp.pos[0], wp.pos[1], wp.pos[2] + 7.4, 8, 8, 1.2, wp.yaw, bodyLight, bodyBase, bodyLight, strokeInk, pal.isDark, 0.7, -3);
+        pushBox(faces, wp.pos[0], wp.pos[1], wp.pos[2], 15, 15, 14, wp.yaw, steelBase, steelDark, steelLight, wpStroke, pal.isDark, 1.15, -2.5);
+        pushBox(faces, wp.pos[0], wp.pos[1], wp.pos[2] + 7.4, 8, 8, 1.2, wp.yaw, bodyLight, bodyBase, bodyLight, wpStroke, pal.isDark, 0.7, -3);
       } else {
-        // Type B: Signal-orange accented machined cylinder
-        pushCylinder(faces, wp.pos[0], wp.pos[1], wp.pos[2], 8.2, 15, [0, 0, 1], 10, sigBase, sigDark, sigLight, strokeInk, pal.isDark, 1.1, -2.5);
+        pushCylinder(faces, wp.pos[0], wp.pos[1], wp.pos[2], 8.2, 15, [0, 0, 1], 10, sigBase, sigDark, sigLight, wpStroke, pal.isDark, 1.1, -2.5);
       }
     }
 
-    // 3E. True 3D 4-DOF Articulated Robotic Arm (`BASE` -> `J1` -> `J2` -> `L1` -> `J3` -> `L2` -> `J4` -> Gripper)
-    // Bolted octagonal pedestal base
     pushCylinder(faces, ARM_X, ARM_Y, 5, 32, 10, [0, 0, 1], 8, steelBase, steelDark, steelLight, strokeInk, pal.isDark, 1.05);
     pushCylinder(faces, ARM_X, ARM_Y, 17, 23, 14, [0, 0, 1], 8, bodyBase, bodyDark, bodyLight, strokeInk, pal.isDark, 1.0);
-    // Rotating waist harmonic ring & turret (J1)
     pushCylinder(faces, ARM_X, ARM_Y, 27, 20, 6, [0, 0, 1], 10, sigBase, sigDark, sigLight, strokeInk, pal.isDark, 0.9);
     pushBox(faces, ARM_X, ARM_Y, 40, 24, 22, 22, ik.j1Yaw, bodyBase, bodyDark, bodyLight, strokeInk, pal.isDark, 1.05);
 
-    // Shoulder joint J2 drum (axis perpendicular to arm vertical plane)
     const sideAxis: Vec3 = [-Math.sin(ik.j1Yaw), Math.cos(ik.j1Yaw), 0];
     pushCylinder(faces, ik.shoulder[0], ik.shoulder[1], ik.shoulder[2], 12.5, 28, sideAxis, 10, sigBase, sigDark, sigLight, strokeInk, pal.isDark, 0.95, -1);
-
-    // Upper Arm L1 tapered 3D beam
     pushArmBeam(faces, ik.shoulder, ik.elbow, ik.j1Yaw, 15, 17, 12, 13, bodyBase, bodyDark, bodyLight, strokeInk, pal.isDark, -1.5);
-
-    // Elbow joint J3 drum
     pushCylinder(faces, ik.elbow[0], ik.elbow[1], ik.elbow[2], 9.8, 22, sideAxis, 10, sigBase, sigDark, sigLight, strokeInk, pal.isDark, 0.95, -2);
-
-    // Forearm L2 tapered 3D beam
     pushArmBeam(faces, ik.elbow, ik.wrist, ik.j1Yaw, 11, 12, 8.5, 9, bodyBase, bodyDark, bodyLight, strokeInk, pal.isDark, -2.5);
-
-    // Wrist J4 housing + vertical actuator + parallel gripper bar + 2 animated 3D jaws
     pushCylinder(faces, ik.wrist[0], ik.wrist[1], ik.wrist[2], 6.5, 14, sideAxis, 8, steelBase, steelDark, steelLight, strokeInk, pal.isDark, 0.95, -3);
     pushBox(faces, ik.wrist[0], ik.wrist[1], ik.wrist[2] - 8, 10, 10, 10, ik.j1Yaw, steelBase, steelDark, steelLight, strokeInk, pal.isDark, 0.95, -3);
     pushBox(faces, ik.wrist[0], ik.wrist[1], ik.wrist[2] - 14.5, 26, 8, 4, ik.j1Yaw, bodyBase, bodyDark, bodyLight, strokeInk, pal.isDark, 0.95, -3);
@@ -1145,14 +1214,13 @@ export function mountHeroMechanism(
       pushBox(faces, jx, jy, ik.wrist[2] - 23, 3.2, 6, 13, ik.j1Yaw, steelBase, steelDark, steelLight, strokeInk, pal.isDark, 0.95, -3.5);
     }
 
-    // 4. Painter's Depth Sort + Backface Culling + Render All 3D CAD Faces
+    // 4. Painter's Depth Sort + Render
     interface SortedFace {
       screenPts: [number, number][];
       depth: number;
       face: Face3D;
     }
     const drawList: SortedFace[] = [];
-
     for (const face of faces) {
       const p0 = face.pts[0];
       const p1 = face.pts[1];
@@ -1162,7 +1230,6 @@ export function mountHeroMechanism(
         const toCam = sub(cam.eye, p0);
         if (dot(n, toCam) <= 0) continue;
       }
-
       let depthSum = 0;
       const screenPts: [number, number][] = [];
       for (const p of face.pts) {
@@ -1170,13 +1237,8 @@ export function mountHeroMechanism(
         screenPts.push([sx, sy]);
         depthSum += d;
       }
-      drawList.push({
-        screenPts,
-        depth: depthSum / face.pts.length + (face.depthBias ?? 0),
-        face,
-      });
+      drawList.push({ screenPts, depth: depthSum / face.pts.length + (face.depthBias ?? 0), face });
     }
-
     drawList.sort((a, b) => b.depth - a.depth);
 
     ctx.lineJoin = 'round';
@@ -1185,9 +1247,7 @@ export function mountHeroMechanism(
       const { screenPts, face } = item;
       ctx.beginPath();
       ctx.moveTo(screenPts[0][0], screenPts[0][1]);
-      for (let i = 1; i < screenPts.length; i++) {
-        ctx.lineTo(screenPts[i][0], screenPts[i][1]);
-      }
+      for (let i = 1; i < screenPts.length; i++) ctx.lineTo(screenPts[i][0], screenPts[i][1]);
       ctx.closePath();
       ctx.fillStyle = face.fill;
       ctx.fill();
@@ -1198,7 +1258,7 @@ export function mountHeroMechanism(
       }
     }
 
-    // 5. Crisp Conveyor Moving Belt Slats + Pick-Zone Target Overlay (drawn cleanly on top of belt surface)
+    // 5. Moving Belt Slats + Pick Target + Fed-Part Drop Ripple
     ctx.save();
     ctx.strokeStyle = pal.isDark ? 'rgba(216,226,236,0.22)' : 'rgba(20,22,26,0.22)';
     ctx.lineWidth = 1;
@@ -1212,7 +1272,7 @@ export function mountHeroMechanism(
       ctx.lineTo(b[0], b[1]);
       ctx.stroke();
     }
-    // Orange pick-zone target rectangle on conveyor
+
     ctx.strokeStyle = pal.signal;
     ctx.lineWidth = 1.1;
     ctx.setLineDash([4, 3]);
@@ -1230,17 +1290,30 @@ export function mountHeroMechanism(
     ctx.closePath();
     ctx.stroke();
     ctx.setLineDash([]);
+
+    // Drop landing pulse rings for freshly user-fed parts
+    for (const fp of fedParts) {
+      if (fp.dropAge >= 0.2 && fp.dropAge < 0.72) {
+        const rp = (fp.dropAge - 0.2) / 0.52;
+        const c2 = project(cam, [fp.x, BELT_Y, BELT_Z + 0.5]);
+        ctx.strokeStyle = rgbStr(pal.signalRgb, (1 - rp) * 0.9);
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.ellipse(c2[0], c2[1], 7 + rp * 18, 4 + rp * 9, 0, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+    }
     ctx.restore();
 
-    // 6. Optical Laser Scan Curtain (illuminates when part passes under SCAN arch)
-    if (cell.scanIntensity > 0.04) {
-      const scanRgb = cell.scanPartType === 'B' ? pal.signalRgb : pal.fea2Rgb;
+    // 6. Optical Laser Scan Curtain
+    if (scanIntensity > 0.04) {
+      const scanRgb = scanPartType === 'B' ? pal.signalRgb : pal.fea2Rgb;
       const topL = project(cam, [SCAN_X, BELT_Y - 13, 73]);
       const topR = project(cam, [SCAN_X, BELT_Y + 13, 73]);
       const botR = project(cam, [SCAN_X, BELT_Y + 16, BELT_Z + 1]);
       const botL = project(cam, [SCAN_X, BELT_Y - 16, BELT_Z + 1]);
       ctx.save();
-      ctx.fillStyle = rgbStr(scanRgb, 0.22 * cell.scanIntensity);
+      ctx.fillStyle = rgbStr(scanRgb, 0.22 * scanIntensity);
       ctx.beginPath();
       ctx.moveTo(topL[0], topL[1]);
       ctx.lineTo(topR[0], topR[1]);
@@ -1248,7 +1321,7 @@ export function mountHeroMechanism(
       ctx.lineTo(botL[0], botL[1]);
       ctx.closePath();
       ctx.fill();
-      ctx.strokeStyle = rgbStr(scanRgb, 0.85 * cell.scanIntensity);
+      ctx.strokeStyle = rgbStr(scanRgb, 0.85 * scanIntensity);
       ctx.lineWidth = 1.4;
       ctx.beginPath();
       ctx.moveTo(botL[0], botL[1]);
@@ -1257,7 +1330,7 @@ export function mountHeroMechanism(
       ctx.restore();
     }
 
-    // 7. Glowing 3D TCP Trajectory Trail in 3D Space
+    // 7. Glowing 3D TCP Trail
     if (tcpTrail.length > 1) {
       ctx.save();
       ctx.lineCap = 'round';
@@ -1275,7 +1348,7 @@ export function mountHeroMechanism(
       ctx.restore();
     }
 
-    // 8. Crisp 3D CAD Engineering Callout Labels (`SCAN`, `BIN-A`, `BIN-B`, `PICK`)
+    // 8. 3D CAD Labels + On-Canvas Sorted Counter HUD (0px DOM reflow!)
     ctx.save();
     ctx.font = '700 8.5px "JetBrains Mono", monospace';
     ctx.textAlign = 'center';
@@ -1284,10 +1357,17 @@ export function mountHeroMechanism(
       ctx.fillStyle = col;
       ctx.fillText(txt, s[0], s[1]);
     };
-    labelAt([SCAN_X, BELT_Y, 97], 'SCAN', cell.scanIntensity > 0.1 ? pal.signalText : pal.ink2);
+    labelAt([SCAN_X, BELT_Y, 97], 'SCAN', scanIntensity > 0.1 ? pal.signalText : pal.ink2);
     labelAt([BIN_A[0] - 4, BIN_A[1] + 28, 28], 'BIN-A', cell.binAFlash > 0.15 ? pal.signalText : pal.ink2);
     labelAt([BIN_B[0] + 4, BIN_B[1] + 28, 28], 'BIN-B', cell.binBFlash > 0.15 ? pal.signalText : pal.ink2);
     labelAt([PICK_X, BELT_Y - 34, 8], 'PICK', cell.stateLabel === 'PICK' ? pal.signalText : pal.ink2);
+
+    // Top-left on-canvas HUD pill: live sorted counter (A:00 B:00)
+    const hudTxt = `A:${String(sortedA).padStart(2, '0')}  B:${String(sortedB).padStart(2, '0')}`;
+    ctx.textAlign = 'left';
+    ctx.font = '700 9px "JetBrains Mono", monospace';
+    ctx.fillStyle = pal.ink2;
+    ctx.fillText(hudTxt, 4, 12);
     ctx.restore();
 
     // 9. Update Bottom Telemetry Strip
@@ -1307,7 +1387,6 @@ export function mountHeroMechanism(
 
   syncSize();
 
-  // Pre-seed glowing 3D TCP trail for initial / reduced-motion showcase frame
   for (let i = 16; i >= 0; i--) {
     const sample = evaluateCell(simTime - i * 0.055);
     if (sample.recordTrail) {
@@ -1349,7 +1428,6 @@ export function mountHeroMechanism(
     };
   }
 
-  // Subtle 3D orbit parallax when moving pointer over `el` (±9° azimuth, ±5° elevation)
   const onPointerMove = (ev: PointerEvent) => {
     if (ev.pointerType === 'touch') return;
     const rect = canvasWrap.getBoundingClientRect();
@@ -1372,9 +1450,23 @@ export function mountHeroMechanism(
     const dt = Math.min(0.05, Math.max(0.001, (now - lastNow) / 1000));
     lastNow = now;
 
-    simTime += dt;
-    // Belt slats match physical workpiece convey velocity (118mm / 1.51s ≈ 78 mm/s)
-    beltOffset += dt * 78;
+    const scaledDt = dt * speedMult;
+    simTime += scaledDt;
+    beltOffset += scaledDt * 78;
+
+    // Advance user-fed workpieces along conveyor; increment sorted bin counter when cleared
+    for (let i = fedParts.length - 1; i >= 0; i--) {
+      const fp = fedParts[i];
+      fp.dropAge += dt;
+      if (fp.dropAge > 0.2) {
+        fp.x += scaledDt * 78;
+      }
+      if (fp.x > BELT_X1 - 6) {
+        if (fp.type === 'A') sortedA = (sortedA + 1) % 100;
+        else sortedB = (sortedB + 1) % 100;
+        fedParts.splice(i, 1);
+      }
+    }
 
     const damp = 1 - Math.exp(-7 * dt);
     orbitAzCurrent += (orbitAzTarget - orbitAzCurrent) * damp;
@@ -1419,7 +1511,6 @@ export function mountHeroMechanism(
   return {
     setScrollPhase(p: number) {
       if (!Number.isFinite(p)) return;
-      // Subtle 3D camera elevation tilt on hero scroll (±6°)
       scrollTiltTarget = Math.max(-0.12, Math.min(0.14, p * 0.14));
     },
     destroy() {
