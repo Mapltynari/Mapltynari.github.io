@@ -14,7 +14,7 @@
    -------------------------------------------------------------------------- */
 ::view-transition-new(root) {
   z-index: 2;
-  animation: vt-diagonal-prism-wipe 460ms var(--ease-whip) both;
+  animation: vt-diagonal-prism-wipe 540ms var(--ease-whip) both;
 }
 
 @keyframes vt-diagonal-prism-wipe {
@@ -40,7 +40,7 @@
   z-index: 265;
   transform: translate3d(-24vw, 0, 0) skewX(-18deg);
   will-change: transform, opacity;
-  animation: vt-blade-sweep 460ms var(--ease-whip) forwards;
+  animation: vt-blade-sweep 540ms var(--ease-whip) forwards;
 }
 
 @keyframes vt-blade-sweep {
@@ -186,10 +186,34 @@
 }
 
 .detail-tabs__pill {
+  overflow: hidden;
   transition:
     transform 240ms var(--ease-whip),
     width 240ms var(--ease-whip),
     height 240ms var(--ease-whip);
+}
+
+.detail-tabs__pill::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 9px;
+  background: var(--signal);
+  clip-path: polygon(0 0, 100% 0, 40% 100%, 0 100%);
+  pointer-events: none;
+}
+
+.detail-tabs__pill::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 3px;
+  background: var(--signal);
+  pointer-events: none;
 }
 
 .drawer.is-entered .proj-detail__title {
@@ -299,11 +323,10 @@
 
 #sheet-awards .bom-table tbody tr td:first-child {
   position: relative;
-  transition: transform 180ms var(--ease-whip), color 140ms var(--ease-whip);
+  transition: color 140ms var(--ease-whip);
 }
 
 #sheet-awards .bom-table tbody tr:hover td:first-child {
-  transform: translateX(8px) skewX(-8deg);
   color: var(--signal-text);
   font-weight: 700;
 }
@@ -312,20 +335,22 @@
   content: "";
   position: absolute;
   left: 0;
-  top: 4px;
-  bottom: 4px;
-  width: 4px;
+  top: 0;
+  bottom: 0;
+  width: 10px;
   background: var(--signal);
-  transform: scaleY(0) skewX(-12deg);
-  transform-origin: center center;
+  clip-path: polygon(0 0, 100% 0, 42% 100%, 0 100%);
+  transform: scaleY(0);
+  transform-origin: top center;
   transition: transform 180ms var(--ease-whip);
+  pointer-events: none;
 }
 
 #sheet-awards .bom-table tbody tr:hover td:first-child::before {
-  transform: scaleY(1) skewX(-12deg);
+  transform: scaleY(1);
 }
 
-/* Command Palette Slanted Active Row */
+/* Command Palette Flush Full-Height Clipped Wedge Highlight */
 .cmdp__item {
   position: relative;
   overflow: hidden;
@@ -336,17 +361,19 @@
   content: "";
   position: absolute;
   left: 0;
-  top: 3px;
-  bottom: 3px;
-  width: 5px;
+  top: 0;
+  bottom: 0;
+  width: 9px;
   background: var(--signal);
-  transform: translateX(-8px) skewX(-12deg);
+  clip-path: polygon(0 0, 100% 0, 44% 100%, 0 100%);
+  transform: translateX(-100%);
   transition: transform 160ms var(--ease-whip);
+  pointer-events: none;
 }
 
 .cmdp__item.is-active::before,
 .cmdp__item:hover::before {
-  transform: translateX(0) skewX(-12deg);
+  transform: translateX(0);
 }
 
 .cmdp__item.is-active .cmdp__code {
@@ -378,14 +405,15 @@
   height: 3px;
   width: 100%;
   background: linear-gradient(90deg, var(--signal) 0%, var(--signal) 34%, transparent 100%);
-  transform: scaleX(0) skewX(-18deg);
+  clip-path: polygon(0 0, 100% 0, calc(100% - 4px) 100%, 0 100%);
+  transform: scaleX(0);
   transform-origin: left center;
   transition: transform 460ms var(--ease-whip);
   pointer-events: none;
 }
 
 .sheet-head.is-slashed::after {
-  transform: scaleX(1) skewX(-18deg);
+  transform: scaleX(1);
 }
 
 /* --------------------------------------------------------------------------

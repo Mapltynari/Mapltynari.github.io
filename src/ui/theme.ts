@@ -48,7 +48,7 @@ function spawnSlashBlade(): void {
   blade.className = 'vt-slash-blade';
   blade.setAttribute('aria-hidden', 'true');
   document.body.appendChild(blade);
-  window.setTimeout(() => blade.remove(), 500);
+  window.setTimeout(() => blade.remove(), 580);
 }
 
 function toggleWithExposureWipe(_trigger: HTMLElement): void {

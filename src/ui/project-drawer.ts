@@ -21,6 +21,7 @@ export class ProjectDrawer {
   private currentProjectId: ProjectId | null = null;
   private currentTab: ProjectTabId = 'overview';
   private releaseTrap: (() => void) | null = null;
+  private unbindResize: (() => void) | null = null;
   private previousFocus: HTMLElement | null = null;
 
   constructor(data: ContentBundle) {
@@ -150,6 +151,8 @@ export class ProjectDrawer {
     resumeScroll();
     this.releaseTrap?.();
     this.releaseTrap = null;
+    this.unbindResize?.();
+    this.unbindResize = null;
     this.currentProjectId = null;
 
     if (window.location.hash.startsWith('#project/')) {
@@ -510,8 +513,12 @@ export class ProjectDrawer {
       if (!tabsWrap || !pill || !activeBtn) return;
       pill.style.width = `${activeBtn.offsetWidth}px`;
       pill.style.height = `${activeBtn.offsetHeight}px`;
-      pill.style.transform = `translate3d(${activeBtn.offsetLeft}px, ${activeBtn.offsetTop}px, 0) skewX(-12deg)`;
+      pill.style.transform = `translate3d(${activeBtn.offsetLeft}px, ${activeBtn.offsetTop}px, 0)`;
     };
+
+    this.unbindResize?.();
+    window.addEventListener('resize', syncTabPill, { passive: true });
+    this.unbindResize = () => window.removeEventListener('resize', syncTabPill);
 
     const switchTab = (nextTab: ProjectTabId) => {
       if (!project.tabs.includes(nextTab)) return;

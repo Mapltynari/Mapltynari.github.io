@@ -1,10 +1,10 @@
 /**
- * Atlus P3R / P5R-Inspired Kinetic Transitions (~3.5 KB, ZERO external deps)
+ * Atlus P3R / P5R-Inspired Kinetic Transitions (~4 KB, ZERO external deps)
  *
  * Pure geometric kinetic motion language tailored for mechanical engineering
  * drafting sheets — razor-sharp diagonal -14°/-16° parallelogram slashes,
- * high-velocity whip-and-arrest easing `cubic-bezier(0.16, 1, 0.3, 1)`, and
- * slanted typographic cut-in ribbons.
+ * three-stage "whip-in → clear readable micro-drift hold → crisp shear-out"
+ * cadence, and slanted typographic cut-in ribbons.
  *
  * STRICT PALETTE RULE:
  * Styled exclusively via existing CSS custom properties (`--paper`, `--paper-2`,
@@ -19,11 +19,11 @@ export type DrawerSlashDirection = 'open' | 'close' | 'next' | 'prev';
 export interface DrawerSlashOptions {
   /** Project drawing code, e.g. 'DWG-P01' */
   code: string;
-  /** Project or sheet title, e.g. '仿生软体抓取机械手' */
+  /** Project or sheet title, e.g. '移动双臂机器人' */
   title: string;
   /** Sweep direction: 'open' | 'next' whips L→R; 'close' | 'prev' whips R→L */
   direction?: DrawerSlashDirection;
-  /** Invoked synchronously at exact full-viewport blade coverage (~160 ms) */
+  /** Invoked synchronously once full-viewport coverage is locked (~270 ms) */
   onMidpoint: () => void;
 }
 
@@ -52,7 +52,8 @@ function injectStyles(): void {
   style.id = STYLE_ID;
   style.textContent = `
 /* ==========================================================================
-   1. playDrawerSlash — 3-Blade -14deg Diagonal Parallelogram Viewport Slash
+   1. playDrawerSlash — 3-Blade -14deg Diagonal Slash (~1100ms, 3-Stage Cadence)
+      0%–22% (~242ms) whip-in | 22%–76% (~594ms) readable hold | 76%–100% (~264ms) slice-out
    ========================================================================== */
 .fx-ps-slash {
   position: fixed;
@@ -81,7 +82,7 @@ function injectStyles(): void {
   left: -30vw;
   width: 160vw;
   background: var(--ink, #14161A);
-  animation: fx-ps-ink-fwd 350ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation: fx-ps-ink-fwd 1100ms linear forwards;
 }
 
 /* Blade 2: Staggered drafting paper parallelogram wedge with fine grid ticks */
@@ -97,7 +98,7 @@ function injectStyles(): void {
     var(--paper, #EEEBE4);
   border-left: 2px solid var(--signal, #FF4F00);
   border-right: 3px solid var(--signal, #FF4F00);
-  animation: fx-ps-paper-fwd 360ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation: fx-ps-paper-fwd 1110ms linear forwards;
 }
 
 /* Blade 3: High-velocity safety-orange razor accent blade */
@@ -107,7 +108,7 @@ function injectStyles(): void {
   min-width: 84px;
   background: var(--signal, #FF4F00);
   box-shadow: -8px 0 0 0 var(--paper, #EEEBE4);
-  animation: fx-ps-signal-fwd 355ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation: fx-ps-signal-fwd 1105ms linear forwards;
 }
 
 /* Reverse direction ('close' | 'prev') */
@@ -125,7 +126,7 @@ function injectStyles(): void {
   animation-name: fx-ps-signal-rev;
 }
 
-/* Bold slanted typographic cut-in ribbon whipping across the signal slash */
+/* Bold slanted typographic cut-in ribbon whipping into clear center hold */
 .fx-ps-ribbon-wrap {
   position: absolute;
   inset: 0;
@@ -141,15 +142,16 @@ function injectStyles(): void {
   align-items: center;
   gap: clamp(10px, 1.4vw, 18px);
   max-width: min(92vw, 960px);
-  padding: clamp(12px, 1.8vh, 20px) clamp(24px, 3.6vw, 48px);
+  padding: clamp(13px, 1.9vh, 22px) clamp(24px, 3.6vw, 48px) clamp(16px, 2.2vh, 25px);
   background: var(--signal, #FF4F00);
   color: var(--signal-ink, #14161A);
   border-top: 2px solid var(--paper, #EEEBE4);
   border-bottom: 2px solid var(--paper, #EEEBE4);
   box-shadow: 10px 10px 0 0 var(--paper, #EEEBE4);
+  overflow: hidden;
   transform: translate3d(-110vw, 0, 0) skewX(-12deg);
   will-change: transform, opacity;
-  animation: fx-ps-ribbon-fwd 350ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation: fx-ps-ribbon-fwd 1100ms linear forwards;
 }
 
 .fx-ps-slash.is-rev .fx-ps-ribbon {
@@ -195,70 +197,214 @@ function injectStyles(): void {
   line-height: 1.08;
 }
 
-/* Forward (L → R) whip-and-arrest keyframes */
+/* Precision mechanical progress hairline sweeping along ribbon bottom during reading hold */
+.fx-ps-ribbon-track {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 3px;
+  background: var(--paper, #EEEBE4);
+  opacity: 0.5;
+  pointer-events: none;
+}
+
+.fx-ps-ribbon-bar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 3px;
+  background: var(--ink, #14161A);
+  transform-origin: left center;
+  transform: scaleX(0);
+  will-change: transform;
+  animation: fx-ps-ribbon-progress 1100ms linear forwards;
+}
+
+.fx-ps-slash.is-rev .fx-ps-ribbon-bar {
+  transform-origin: right center;
+}
+
+/* Forward (L → R) 3-stage keyframes: 0-22% whip-in, 22-76% readable hold, 76-100% slice-out */
 @keyframes fx-ps-ink-fwd {
-  0%   { transform: translate3d(-128vw, 0, 0) skewX(-14deg); }
-  38%  { transform: translate3d(0vw, 0, 0) skewX(-14deg); }
-  52%  { transform: translate3d(0vw, 0, 0) skewX(-14deg); }
-  100% { transform: translate3d(130vw, 0, 0) skewX(-14deg); }
+  0% {
+    transform: translate3d(-128vw, 0, 0) skewX(-14deg);
+    animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  20% {
+    transform: translate3d(0vw, 0, 0) skewX(-14deg);
+    animation-timing-function: linear;
+  }
+  78% {
+    transform: translate3d(0vw, 0, 0) skewX(-14deg);
+    animation-timing-function: cubic-bezier(0.7, 0, 0.84, 0);
+  }
+  100% {
+    transform: translate3d(130vw, 0, 0) skewX(-14deg);
+  }
 }
 
 @keyframes fx-ps-paper-fwd {
-  0%   { transform: translate3d(-60vw, 0, 0) skewX(-14deg); }
-  44%  { transform: translate3d(12vw, 0, 0) skewX(-14deg); }
-  56%  { transform: translate3d(16vw, 0, 0) skewX(-14deg); }
-  100% { transform: translate3d(132vw, 0, 0) skewX(-14deg); }
+  0% {
+    transform: translate3d(-60vw, 0, 0) skewX(-14deg);
+    animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  22% {
+    transform: translate3d(11vw, 0, 0) skewX(-14deg);
+    animation-timing-function: linear;
+  }
+  76% {
+    transform: translate3d(15vw, 0, 0) skewX(-14deg);
+    animation-timing-function: cubic-bezier(0.7, 0, 0.84, 0);
+  }
+  100% {
+    transform: translate3d(134vw, 0, 0) skewX(-14deg);
+  }
 }
 
 @keyframes fx-ps-signal-fwd {
-  0%   { transform: translate3d(-35vw, 0, 0) skewX(-14deg); }
-  42%  { transform: translate3d(52vw, 0, 0) skewX(-14deg); }
-  55%  { transform: translate3d(56vw, 0, 0) skewX(-14deg); }
-  100% { transform: translate3d(134vw, 0, 0) skewX(-14deg); }
+  0% {
+    transform: translate3d(-35vw, 0, 0) skewX(-14deg);
+    animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  22% {
+    transform: translate3d(52vw, 0, 0) skewX(-14deg);
+    animation-timing-function: linear;
+  }
+  76% {
+    transform: translate3d(56vw, 0, 0) skewX(-14deg);
+    animation-timing-function: cubic-bezier(0.7, 0, 0.84, 0);
+  }
+  100% {
+    transform: translate3d(136vw, 0, 0) skewX(-14deg);
+  }
 }
 
 @keyframes fx-ps-ribbon-fwd {
-  0%   { transform: translate3d(-96vw, 0, 0) skewX(-12deg); opacity: 0; }
-  22%  { opacity: 1; }
-  43%  { transform: translate3d(-2vw, 0, 0) skewX(-12deg); opacity: 1; }
-  58%  { transform: translate3d(3vw, 0, 0) skewX(-12deg); opacity: 1; }
-  82%  { opacity: 1; }
-  100% { transform: translate3d(106vw, 0, 0) skewX(-12deg); opacity: 0; }
+  0% {
+    transform: translate3d(-98vw, 0, 0) skewX(-12deg);
+    opacity: 0;
+    animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  10% {
+    opacity: 1;
+  }
+  22% {
+    transform: translate3d(-1.5vw, 0, 0) skewX(-12deg);
+    opacity: 1;
+    animation-timing-function: linear;
+  }
+  76% {
+    transform: translate3d(1.5vw, 0, 0) skewX(-12deg);
+    opacity: 1;
+    animation-timing-function: cubic-bezier(0.7, 0, 0.84, 0);
+  }
+  92% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate3d(108vw, 0, 0) skewX(-12deg);
+    opacity: 0;
+  }
 }
 
-/* Reverse (R → L) whip-and-arrest keyframes */
+/* Reverse (R → L) 3-stage keyframes */
 @keyframes fx-ps-ink-rev {
-  0%   { transform: translate3d(128vw, 0, 0) skewX(-14deg); }
-  38%  { transform: translate3d(0vw, 0, 0) skewX(-14deg); }
-  52%  { transform: translate3d(0vw, 0, 0) skewX(-14deg); }
-  100% { transform: translate3d(-130vw, 0, 0) skewX(-14deg); }
+  0% {
+    transform: translate3d(128vw, 0, 0) skewX(-14deg);
+    animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  20% {
+    transform: translate3d(0vw, 0, 0) skewX(-14deg);
+    animation-timing-function: linear;
+  }
+  78% {
+    transform: translate3d(0vw, 0, 0) skewX(-14deg);
+    animation-timing-function: cubic-bezier(0.7, 0, 0.84, 0);
+  }
+  100% {
+    transform: translate3d(-130vw, 0, 0) skewX(-14deg);
+  }
 }
 
 @keyframes fx-ps-paper-rev {
-  0%   { transform: translate3d(126vw, 0, 0) skewX(-14deg); }
-  44%  { transform: translate3d(54vw, 0, 0) skewX(-14deg); }
-  56%  { transform: translate3d(50vw, 0, 0) skewX(-14deg); }
-  100% { transform: translate3d(-66vw, 0, 0) skewX(-14deg); }
+  0% {
+    transform: translate3d(126vw, 0, 0) skewX(-14deg);
+    animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  22% {
+    transform: translate3d(55vw, 0, 0) skewX(-14deg);
+    animation-timing-function: linear;
+  }
+  76% {
+    transform: translate3d(51vw, 0, 0) skewX(-14deg);
+    animation-timing-function: cubic-bezier(0.7, 0, 0.84, 0);
+  }
+  100% {
+    transform: translate3d(-66vw, 0, 0) skewX(-14deg);
+  }
 }
 
 @keyframes fx-ps-signal-rev {
-  0%   { transform: translate3d(128vw, 0, 0) skewX(-14deg); }
-  42%  { transform: translate3d(34vw, 0, 0) skewX(-14deg); }
-  55%  { transform: translate3d(30vw, 0, 0) skewX(-14deg); }
-  100% { transform: translate3d(-44vw, 0, 0) skewX(-14deg); }
+  0% {
+    transform: translate3d(128vw, 0, 0) skewX(-14deg);
+    animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  22% {
+    transform: translate3d(34vw, 0, 0) skewX(-14deg);
+    animation-timing-function: linear;
+  }
+  76% {
+    transform: translate3d(30vw, 0, 0) skewX(-14deg);
+    animation-timing-function: cubic-bezier(0.7, 0, 0.84, 0);
+  }
+  100% {
+    transform: translate3d(-44vw, 0, 0) skewX(-14deg);
+  }
 }
 
 @keyframes fx-ps-ribbon-rev {
-  0%   { transform: translate3d(96vw, 0, 0) skewX(-12deg); opacity: 0; }
-  22%  { opacity: 1; }
-  43%  { transform: translate3d(2vw, 0, 0) skewX(-12deg); opacity: 1; }
-  58%  { transform: translate3d(-3vw, 0, 0) skewX(-12deg); opacity: 1; }
-  82%  { opacity: 1; }
-  100% { transform: translate3d(-106vw, 0, 0) skewX(-12deg); opacity: 0; }
+  0% {
+    transform: translate3d(98vw, 0, 0) skewX(-12deg);
+    opacity: 0;
+    animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  10% {
+    opacity: 1;
+  }
+  22% {
+    transform: translate3d(1.5vw, 0, 0) skewX(-12deg);
+    opacity: 1;
+    animation-timing-function: linear;
+  }
+  76% {
+    transform: translate3d(-1.5vw, 0, 0) skewX(-12deg);
+    opacity: 1;
+    animation-timing-function: cubic-bezier(0.7, 0, 0.84, 0);
+  }
+  92% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate3d(-108vw, 0, 0) skewX(-12deg);
+    opacity: 0;
+  }
+}
+
+@keyframes fx-ps-ribbon-progress {
+  0%, 20% {
+    transform: scaleX(0);
+    animation-timing-function: linear;
+  }
+  76%, 100% {
+    transform: scaleX(1);
+  }
 }
 
 /* ==========================================================================
-   2. playChapterCutIn — Non-Blocking Upper-Right P3R Kinetic Sheet Cut-In
+   2. playChapterCutIn — Non-Blocking Upper-Right P3R Kinetic Sheet Cut-In (~1550ms)
+      0%–14% (~217ms) whip-in | 14%–82% (~1054ms) readable hold | 82%–100% (~279ms) shear-out
    ========================================================================== */
 .fx-ps-cutin {
   position: fixed;
@@ -270,7 +416,7 @@ function injectStyles(): void {
   max-width: calc(100vw - 28px);
   contain: layout style;
   will-change: transform, opacity;
-  animation: fx-ps-cutin-run 680ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation: fx-ps-cutin-run 1550ms linear forwards;
 }
 
 .fx-ps-cutin-body {
@@ -340,24 +486,43 @@ function injectStyles(): void {
   height: 2px;
   background: var(--signal, #FF4F00);
   transform-origin: left center;
-  animation: fx-ps-cutin-rule 540ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation: fx-ps-cutin-rule 1550ms linear forwards;
 }
 
 @keyframes fx-ps-cutin-run {
-  0%   { transform: translate3d(118%, 0, 0); opacity: 0; }
-  20%  { transform: translate3d(0, 0, 0); opacity: 1; }
-  74%  { transform: translate3d(-6px, 0, 0); opacity: 1; }
-  100% { transform: translate3d(124%, -4px, 0); opacity: 0; }
+  0% {
+    transform: translate3d(118%, 0, 0);
+    opacity: 0;
+    animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  14% {
+    transform: translate3d(0, 0, 0);
+    opacity: 1;
+    animation-timing-function: linear;
+  }
+  82% {
+    transform: translate3d(-6px, 0, 0);
+    opacity: 1;
+    animation-timing-function: cubic-bezier(0.7, 0, 0.84, 0);
+  }
+  100% {
+    transform: translate3d(124%, -4px, 0);
+    opacity: 0;
+  }
 }
 
 @keyframes fx-ps-cutin-rule {
-  0%   { transform: scaleX(0); }
-  38%  { transform: scaleX(1); }
-  100% { transform: scaleX(1); }
+  0%, 12% {
+    transform: scaleX(0);
+    animation-timing-function: linear;
+  }
+  82%, 100% {
+    transform: scaleX(1);
+  }
 }
 
 /* ==========================================================================
-   3. playViewportScanSlash — Brisk -16deg Optical Razor Scanline inside Stage
+   3. playViewportScanSlash — Brisk -16deg Optical Razor Scanline (~340ms)
    ========================================================================== */
 .fx-ps-scan-host {
   position: absolute;
@@ -385,7 +550,7 @@ function injectStyles(): void {
   );
   transform: skewX(-16deg);
   will-change: left, opacity;
-  animation: fx-ps-scan-sweep 280ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: fx-ps-scan-sweep 340ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 .fx-ps-scan-beam::after {
@@ -423,6 +588,7 @@ function injectStyles(): void {
 interface ActiveSlashState {
   root: HTMLDivElement;
   midTimer: number;
+  exitTimer: number;
   endTimer: number;
   midpointCalled: boolean;
   onMidpoint: () => void;
@@ -436,6 +602,7 @@ function cancelActiveSlash(): void {
   const prev = activeSlash;
   activeSlash = null;
   window.clearTimeout(prev.midTimer);
+  window.clearTimeout(prev.exitTimer);
   window.clearTimeout(prev.endTimer);
   if (!prev.midpointCalled) {
     prev.midpointCalled = true;
@@ -451,11 +618,12 @@ function cancelActiveSlash(): void {
 
 /**
  * Fires 3 staggered razor-sharp `-14deg` parallelogram blades (`--ink`, `--paper`,
- * `--signal`) plus a slanted `${code} // ${title}` typographic ribbon across the
- * full viewport (~360 ms total). Invokes `opts.onMidpoint()` at full coverage
- * (~160 ms) and switches to `pointer-events: none` during exit.
- *
- * 100% interruptible under rapid clicks; synchronous bypass under reduced motion.
+ * `--signal`) plus a slanted `${code} // ${title}` typographic ribbon with a
+ * three-stage P3R/P5R cadence (~1100 ms total: ~242 ms whip-in, ~594 ms clear
+ * readable hold with bottom hairline progress bar, ~264 ms crisp slice-out).
+ * Invokes `opts.onMidpoint()` at full coverage (~270 ms), sets
+ * `pointer-events: none` right before exit (~820 ms), and stays 100%
+ * interruptible under rapid clicks; synchronous bypass under reduced motion.
  */
 export function playDrawerSlash(opts: DrawerSlashOptions): Promise<void> {
   cancelActiveSlash();
@@ -504,7 +672,13 @@ export function playDrawerSlash(opts: DrawerSlashOptions): Promise<void> {
   titleEl.className = 'fx-ps-title';
   titleEl.textContent = opts.title;
 
-  ribbon.append(codeEl, sepEl, titleEl);
+  const ribbonTrack = document.createElement('div');
+  ribbonTrack.className = 'fx-ps-ribbon-track';
+
+  const ribbonBar = document.createElement('div');
+  ribbonBar.className = 'fx-ps-ribbon-bar';
+
+  ribbon.append(codeEl, sepEl, titleEl, ribbonTrack, ribbonBar);
   ribbonWrap.appendChild(ribbon);
   root.append(bladeInk, bladePaper, bladeSignal, ribbonWrap);
   document.body.appendChild(root);
@@ -513,6 +687,7 @@ export function playDrawerSlash(opts: DrawerSlashOptions): Promise<void> {
     const state: ActiveSlashState = {
       root,
       midTimer: 0,
+      exitTimer: 0,
       endTimer: 0,
       midpointCalled: false,
       onMidpoint: opts.onMidpoint,
@@ -520,23 +695,30 @@ export function playDrawerSlash(opts: DrawerSlashOptions): Promise<void> {
     };
     activeSlash = state;
 
+    // Trigger underlying drawer swap once full coverage is locked (~270 ms)
     state.midTimer = window.setTimeout(() => {
       if (activeSlash !== state) return;
       state.midpointCalled = true;
-      root.classList.add('is-exiting');
       try {
         state.onMidpoint();
       } catch (err) {
         console.error('[fx/persona-transitions] onMidpoint error:', err);
       }
-    }, 158);
+    }, 270);
 
+    // Release pointer interception right as exit slice begins (~820 ms)
+    state.exitTimer = window.setTimeout(() => {
+      if (activeSlash !== state) return;
+      root.classList.add('is-exiting');
+    }, 820);
+
+    // Cleanly remove overlay DOM after exit slice completes (~1130 ms)
     state.endTimer = window.setTimeout(() => {
       if (activeSlash !== state) return;
       activeSlash = null;
       root.remove();
       resolve();
-    }, 372);
+    }, 1130);
   });
 }
 
@@ -553,8 +735,9 @@ let activeCutIn: ActiveCutInState | null = null;
 
 /**
  * Fires a non-blocking (`pointer-events: none`) P3R-style slanted kinetic banner
- * (`SHEET 04 // 获奖明细表`) at upper-right for ~680 ms, then shears cleanly out.
- * Interruptible on rapid clicks; no-op under `prefers-reduced-motion: reduce`.
+ * (`SHEET 04 // 获奖明细表`) at upper-right for ~1550 ms (~1054 ms clear reading
+ * window), then shears cleanly out. Interruptible on rapid clicks; no-op under
+ * `prefers-reduced-motion: reduce`.
  */
 export function playChapterCutIn(opts: ChapterCutInOptions): void {
   if (typeof document === 'undefined' || prefersReducedMotion()) return;
@@ -618,7 +801,7 @@ export function playChapterCutIn(opts: ChapterCutInOptions): void {
   state.timer = window.setTimeout(() => {
     if (activeCutIn === state) activeCutIn = null;
     root.remove();
-  }, 700);
+  }, 1580);
 }
 
 /* --------------------------------------------------------------------------
@@ -628,7 +811,7 @@ export function playChapterCutIn(opts: ChapterCutInOptions): void {
 const activeScans = new WeakMap<HTMLElement, { host: HTMLDivElement; timer: number }>();
 
 /**
- * Fires a brisk ~280 ms diagonal `-16deg` optical razor scanline (`--signal` core
+ * Fires a brisk ~340 ms diagonal `-16deg` optical razor scanline (`--signal` core
  * + sheen) clipped cleanly inside `container`. Interruptible; no-op under
  * `prefers-reduced-motion: reduce`.
  */
@@ -665,7 +848,7 @@ export function playViewportScanSlash(container: HTMLElement): void {
     const cur = activeScans.get(container);
     if (cur && cur.host === host) activeScans.delete(container);
     host.remove();
-  }, 305);
+  }, 365);
 
   activeScans.set(container, { host, timer });
 }
