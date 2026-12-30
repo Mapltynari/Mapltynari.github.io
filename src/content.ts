@@ -755,13 +755,13 @@ export const PROJECTS: readonly Project[] = [
     meta: '第十七届全国大学生过程装备实践与创新大赛 · 国家一等奖 · 研究报告 · 4 人团队 · 已完成样机制作与部分功能测试',
     badge: '国家一等奖',
     hero: {
-      src: './assets/img/wind-hero.jpg',
-      cap: '样机运动实验（取自项目演示视频）',
-      alt: '御风护翼样机运动实验画面（取自项目演示视频）',
-      width: 1280,
-      height: 560,
+      src: './assets/img/wind/hero-prototype.webp',
+      cap: '整机样机实拍（含三角机身、三组麦克纳姆全向履带、弧形导流翼片与机械臂模块）',
+      alt: '御风护翼风电叶片运维机器人整机样机实拍图',
+      width: 608,
+      height: 380,
     },
-    heroWide: true,
+    heroWide: false,
     heroMore: [
       {
         src: './assets/img/wind/ppt-9.webp',
@@ -769,6 +769,13 @@ export const PROJECTS: readonly Project[] = [
         alt: '答辩材料 · 机器人整体结构与核心系统设计：核心部件标注图',
         width: 1600,
         height: 900,
+      },
+      {
+        src: './assets/img/wind/windtest.webp',
+        cap: '模拟风场抗风扰实验（风机出口风速 ≈10 m/s）',
+        alt: '御风护翼样机模拟风场抗风扰实验实拍图',
+        width: 1057,
+        height: 484,
       },
       {
         src: './assets/img/wind/ppt-8.webp',

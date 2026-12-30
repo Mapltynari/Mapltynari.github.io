@@ -49,6 +49,7 @@ function renderProjectCard(
   const cover = project.hero ?? project.overviewImages?.[0] ?? null;
   const isChartCard =
     !project.hero ||
+    project.id === 'wind' ||
     project.id === 'innov' ||
     project.id === 'dualarm' ||
     project.id === 'spray';
