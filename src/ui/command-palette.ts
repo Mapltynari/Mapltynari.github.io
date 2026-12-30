@@ -204,9 +204,9 @@ export class CommandPalette {
       id: 'sec-grades',
       group: 'ACADEMICS // 成绩与实习',
       code: 'DWG-05',
-      title: `成绩与能力 · 专业排名 ${this.data.GRADES.rank.value} · CET-6 ${this.data.GRADES.cet6.score}`,
+      title: `成绩与能力 · 综合排名 ${this.data.GRADES.rank.value} · CET-6 ${this.data.GRADES.cet6.score}`,
       subtitle: this.data.GRADES.coreCourses.map((c) => `${c.name} ${c.score}`).join(' · '),
-      keywords: `成绩 排名 前8% 六级 cet6 583 高等数学 97 理论力学 93 电工 92 线性代数 91 工程图学 88 技能 solidworks abaqus ansys catia inventor`,
+      keywords: `成绩 综合成绩 排名 9/360 前2.5% 2023级 六级 cet6 583 高等数学 97 理论力学 93 电工 92 线性代数 91 工程图学 88 技能 solidworks abaqus ansys catia inventor`,
       run: () => this.jumpSheet('sheet-grades'),
     });
     out.push({

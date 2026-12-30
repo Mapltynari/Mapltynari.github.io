@@ -288,9 +288,9 @@ export const SITE: SiteMeta = {
       detail: '2026 年中国大学生机械工程创新创意大赛（数字化设计赛 / 过程装备赛）',
     },
     {
-      value: '前 8%',
-      label: '专业排名',
-      detail: '通识必修课均分，专业排名前 8%',
+      value: '9/360',
+      label: '综合成绩排名',
+      detail: '当前综合成绩在 2023 级中排名 9/360（前 2.5%）',
     },
     {
       value: '583',
@@ -1234,8 +1234,8 @@ export const AWARDS: readonly AwardItem[] = [
 
 export const GRADES: GradesData = {
   rank: {
-    value: '前 8%',
-    detail: '通识必修课均分，专业排名前 8%',
+    value: '9/360',
+    detail: '当前综合成绩在 2023 级中排名 9/360（前 2.5%）',
   },
   coreCourses: [
     { name: '高等数学', score: 97 },

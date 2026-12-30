@@ -59,7 +59,7 @@ export function renderGradesSection(
           <h2 class="sheet-head__h2">成绩与能力</h2>
         </div>
         <div class="sheet-head__meta">
-          <div>专业排名 ${esc(grades.rank.value)} · CET-6 ${grades.cet6.score}</div>
+          <div>综合排名 ${esc(grades.rank.value)} · CET-6 ${grades.cet6.score}</div>
           <div>核心课程公差带 &amp; 形位公差技能框</div>
         </div>
       </header>
@@ -126,7 +126,7 @@ export function renderGradesSection(
         <div class="grades-stack">
           <div class="dwg-panel">
             <div class="dwg-panel__head">
-              <h3 class="dwg-panel__title">专业排名与奖学金</h3>
+              <h3 class="dwg-panel__title">综合排名与奖学金</h3>
               <span class="dwg-panel__tag">RANK // SCHOLARSHIP</span>
             </div>
             <div class="rank-hero">

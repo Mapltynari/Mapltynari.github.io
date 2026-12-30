@@ -87,7 +87,7 @@ function parseKpiCounter(value: string): string {
 }
 
 export function renderHeroSection(site: SiteMeta): string {
-  const barWidths = ['92%', '92%', '86%'];
+  const barWidths = ['92%', '97.5%', '86%'];
   const kpiCodes = ['IND-01 // AWARDS', 'IND-02 // RANKING', 'IND-03 // ENGLISH'];
 
   return `
