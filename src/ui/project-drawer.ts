@@ -1,7 +1,8 @@
 import type { ContentBundle, Project, ProjectId, ProjectTabId } from './content-types';
 import { esc, trapFocus } from './dom';
 import { pauseScroll, resumeScroll } from './scroll-bus';
-import { sfxDetent } from './sound-bus';
+import { sfxDetent, sfxSlash } from './sound-bus';
+import { playDrawerSlash, type DrawerSlashDirection } from '../fx/persona-transitions';
 import { lightbox } from './lightbox';
 import { bindImageViewers, renderImageViewer } from './viewer';
 import { bindCompareBlocks, renderCompareBlock } from './compare';
@@ -62,16 +63,41 @@ export class ProjectDrawer {
     }
   }
 
-  open(id: ProjectId, tab: ProjectTabId = 'overview', updateHash = true): void {
+  open(
+    id: ProjectId,
+    tab: ProjectTabId = 'overview',
+    updateHash = true,
+    direction?: DrawerSlashDirection,
+  ): void {
     const project = this.data.PROJECTS_BY_ID[id];
     if (!project || !this.root || !this.bodyEl) return;
 
     const validTab = project.tabs.includes(tab) ? tab : project.tabs[0];
-    if (!this.isOpen()) {
+    const apply = () => this.applyOpen(project, validTab, updateHash);
+
+    if (!updateHash) {
+      apply();
+      return;
+    }
+
+    const dir: DrawerSlashDirection = direction ?? (this.isOpen() ? 'next' : 'open');
+    sfxSlash();
+    void playDrawerSlash({
+      code: `DWG-P${project.no}`,
+      title: project.name,
+      direction: dir,
+      onMidpoint: apply,
+    });
+  }
+
+  private applyOpen(project: Project, validTab: ProjectTabId, updateHash: boolean): void {
+    if (!this.root || !this.bodyEl) return;
+    const wasOpen = this.isOpen();
+    if (!wasOpen) {
       this.previousFocus = document.activeElement as HTMLElement | null;
     }
 
-    this.currentProjectId = id;
+    this.currentProjectId = project.id;
     this.currentTab = validTab;
 
     if (this.codeEl) this.codeEl.textContent = `TMC-2026-P${project.no} // ${project.name}`;
@@ -79,15 +105,14 @@ export class ProjectDrawer {
 
     this.renderShell(project);
 
-    const wasOpen = this.isOpen();
     this.root.hidden = false;
     document.body.classList.add('modal-open');
     if (!wasOpen) {
       pauseScroll();
       sfxDetent();
-      this.root.classList.remove('is-entered');
-      requestAnimationFrame(() => this.root?.classList.add('is-entered'));
     }
+    this.root.classList.remove('is-entered');
+    requestAnimationFrame(() => this.root?.classList.add('is-entered'));
     this.bodyEl.scrollTop = 0;
 
     this.releaseTrap?.();
@@ -95,7 +120,7 @@ export class ProjectDrawer {
     this.closeBtn?.focus();
 
     if (updateHash) {
-      const nextHash = `#project/${id}/${validTab}`;
+      const nextHash = `#project/${project.id}/${validTab}`;
       if (window.location.hash !== nextHash) {
         history.pushState(null, '', nextHash);
       }
@@ -104,9 +129,20 @@ export class ProjectDrawer {
 
   close(): void {
     if (!this.root || this.root.hidden) return;
-    // Stop any active video playback
+    // Stop any active video playback immediately
     this.bodyEl?.querySelectorAll('video').forEach((v) => v.pause());
+    const proj = this.currentProjectId ? this.data.PROJECTS_BY_ID[this.currentProjectId] : null;
+    sfxSlash();
+    void playDrawerSlash({
+      code: proj ? `DWG-P${proj.no}` : 'DWG',
+      title: '返回总图',
+      direction: 'close',
+      onMidpoint: () => this.applyClose(),
+    });
+  }
 
+  private applyClose(): void {
+    if (!this.root || this.root.hidden) return;
     this.root.hidden = true;
     this.root.classList.remove('is-entered');
     document.body.classList.remove('modal-open');
@@ -129,7 +165,7 @@ export class ProjectDrawer {
     const idx = list.findIndex((p) => p.id === this.currentProjectId);
     if (idx < 0) return;
     const next = list[(idx + delta + list.length) % list.length];
-    this.open(next.id, 'overview');
+    this.open(next.id, 'overview', true, delta >= 0 ? 'next' : 'prev');
   }
 
   private renderShell(project: Project): void {
@@ -473,11 +509,15 @@ export class ProjectDrawer {
       if (!tabsWrap || !pill || !activeBtn) return;
       pill.style.width = `${activeBtn.offsetWidth}px`;
       pill.style.height = `${activeBtn.offsetHeight}px`;
-      pill.style.transform = `translate3d(${activeBtn.offsetLeft}px, ${activeBtn.offsetTop}px, 0)`;
+      pill.style.transform = `translate3d(${activeBtn.offsetLeft}px, ${activeBtn.offsetTop}px, 0) skewX(-12deg)`;
     };
 
     const switchTab = (nextTab: ProjectTabId) => {
       if (!project.tabs.includes(nextTab)) return;
+      const prevIdx = project.tabs.indexOf(this.currentTab);
+      const nextIdx = project.tabs.indexOf(nextTab);
+      const dirClass = nextIdx >= prevIdx ? 'is-tab-next' : 'is-tab-prev';
+
       sfxDetent();
       // Pause any running video before switching
       panel.querySelectorAll('video').forEach((v) => v.pause());
@@ -488,7 +528,10 @@ export class ProjectDrawer {
       });
       syncTabPill();
 
+      panel.classList.remove('is-tab-next', 'is-tab-prev');
       panel.innerHTML = this.renderTabContent(project, nextTab);
+      void panel.offsetWidth;
+      panel.classList.add(dirClass);
       this.bindPanelWidgets(panel, project, switchTab);
 
       const nextHash = `#project/${project.id}/${nextTab}`;

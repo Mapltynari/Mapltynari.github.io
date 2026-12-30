@@ -25,7 +25,8 @@ import type {
   TpmsPreset,
   TpmsPresetMode,
 } from '../content';
-import { playDetent, playTick } from './mech-audio';
+import { playDetent, playSlash, playTick } from './mech-audio';
+import { playViewportScanSlash } from './persona-transitions';
 
 export interface TpmsLabOptions {
   /** Verbatim TPMS_LAB_DATA from src/content.ts */
@@ -266,10 +267,18 @@ function injectStyles(): void {
   color: var(--ink, #14161A);
 }
 
-.fx-tpms-slice-canvas {
+.fx-tpms-slice-host {
+  position: relative;
+  overflow: hidden;
   width: min(100%, 340px);
   aspect-ratio: 1 / 1;
+}
+
+.fx-tpms-slice-canvas {
+  width: 100%;
+  height: 100%;
   display: block;
+  box-sizing: border-box;
   border: 1px solid var(--ink, #14161A);
   background: var(--paper, #EEEBE4);
 }
@@ -508,6 +517,31 @@ function injectStyles(): void {
   border-color: var(--signal, #FF4F00);
 }
 
+.fx-tpms-reversal.is-pulse {
+  animation: fx-tpms-rev-pulse 420ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes fx-tpms-rev-pulse {
+  0%   {
+    box-shadow: 0 0 0 0 var(--signal, #FF4F00), inset 4px 0 0 0 var(--signal, #FF4F00);
+    transform: translateX(-4px) skewX(-2deg);
+  }
+  42%  {
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--signal, #FF4F00) 42%, transparent), inset 8px 0 0 0 var(--signal, #FF4F00);
+    transform: translateX(0) skewX(0deg);
+  }
+  100% {
+    box-shadow: 0 0 0 0 transparent, inset 0 0 0 0 transparent;
+    transform: translateX(0) skewX(0deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fx-tpms-reversal.is-pulse {
+    animation: none;
+  }
+}
+
 .fx-tpms-rev-head {
   display: flex;
   align-items: center;
@@ -666,16 +700,20 @@ export function mountTpmsLab(el: HTMLElement, opts: TpmsLabOptions): TpmsLabHand
   const planeLblEl = slicePane.querySelector('[data-tpms-plane-lbl]') as HTMLElement;
   const sliceWEl = slicePane.querySelector('[data-tpms-slice-w]') as HTMLElement;
 
+  const sliceHost = document.createElement('div');
+  sliceHost.className = 'fx-tpms-slice-host';
+
   const sliceCanvas = document.createElement('canvas');
   sliceCanvas.className = 'fx-tpms-slice-canvas';
   sliceCanvas.width = SLICE_RES;
   sliceCanvas.height = SLICE_RES;
   sliceCanvas.setAttribute('aria-label', 'Gyroid 与 Diamond 混合 TPMS 实时隐式切片图');
+  sliceHost.appendChild(sliceCanvas);
 
   const legend = document.createElement('div');
   legend.className = 'fx-tpms-legend';
   legend.innerHTML = `<span>Gyroid (w=0)</span><span class="fx-tpms-grad" aria-hidden="true"></span><span>Diamond (w=1)</span>`;
-  slicePane.append(sliceCanvas, legend);
+  slicePane.append(sliceHost, legend);
 
   const cubePane = document.createElement('div');
   cubePane.className = 'fx-tpms-cube-pane';
@@ -1274,8 +1312,16 @@ export function mountTpmsLab(el: HTMLElement, opts: TpmsLabOptions): TpmsLabHand
     mode = p.mode;
     activeFeatures.clear();
     p.features.forEach((f) => activeFeatures.add(f));
-    if (sound) playDetent();
     renderAll();
+    if (sound) {
+      playViewportScanSlash(sliceHost);
+      playSlash();
+      if ((id === 'F21' || id === 'F29') && !reduceMotion) {
+        revCard.classList.remove('is-pulse');
+        void revCard.offsetWidth;
+        revCard.classList.add('is-pulse');
+      }
+    }
   };
 
   // Wire preset chips & reversal proof card buttons

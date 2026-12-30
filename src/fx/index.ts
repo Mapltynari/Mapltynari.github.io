@@ -30,6 +30,15 @@ export {
 } from './tpms-lab';
 
 export {
+  playDrawerSlash,
+  playChapterCutIn,
+  playViewportScanSlash,
+  type DrawerSlashDirection,
+  type DrawerSlashOptions,
+  type ChapterCutInOptions,
+} from './persona-transitions';
+
+export {
   isSoundEnabled,
   setSoundEnabled,
   toggleSound,
@@ -38,6 +47,7 @@ export {
   playShutter,
   playClack,
   playFeed,
+  playSlash,
 } from './mech-audio';
 
 export {

@@ -102,10 +102,11 @@ export function initKineticChoreography(opts?: {
   const reduced = prefersReducedMotion();
   const isFinePointer = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
 
-  // Always show dividers & cuts immediately under reduced motion
+  // Always show dividers, headers & cuts immediately under reduced motion
   if (reduced) {
     document.querySelectorAll<HTMLElement>('[data-dim-divider]').forEach((el) => el.classList.add('is-drawn'));
     document.querySelectorAll<HTMLElement>('[data-sec-cut]').forEach((el) => el.classList.add('is-revealed'));
+    document.querySelectorAll<HTMLElement>('.sheet-head').forEach((el) => el.classList.add('is-slashed'));
     return () => {};
   }
 
@@ -125,36 +126,57 @@ export function initKineticChoreography(opts?: {
       });
     }
 
-    // 2) Giant sheet numbers (02–07): dynamic Archivo variable wdth + subtle parallax
-    document.querySelectorAll<HTMLElement>('.sheet-head__num').forEach((numEl) => {
-      const sheet = numEl.closest<HTMLElement>('.sheet');
+    // 2) Giant sheet numbers & headers (02–07): P3R kinetic skew-arrest collision + angled clip unveil
+    document.querySelectorAll<HTMLElement>('.sheet-head').forEach((head) => {
+      const sheet = head.closest<HTMLElement>('.sheet');
       if (!sheet) return;
+      const numEl = head.querySelector<HTMLElement>('.sheet-head__num');
+      const h2El = head.querySelector<HTMLElement>('.sheet-head__h2');
+
       ScrollTrigger.create({
-        trigger: sheet,
-        start: 'top bottom',
-        end: 'bottom top',
-        scrub: 0.4,
-        onUpdate: (self) => {
-          // Peak width right as sheet header enters reading zone (~0.25)
-          const curve = 1 - Math.min(1, Math.abs(self.progress - 0.28) * 1.9);
-          const wdth = 74 + curve * 50; // 74 -> 124
-          numEl.style.fontVariationSettings = `"wdth" ${wdth.toFixed(1)}, "wght" 900`;
+        trigger: head,
+        start: 'top 86%',
+        once: true,
+        onEnter: () => {
+          head.classList.add('is-slashed');
+          if (numEl) {
+            gsap.fromTo(
+              numEl,
+              { x: -24, skewX: -14, opacity: 0 },
+              { x: 0, skewX: 0, opacity: 1, duration: 0.38, ease: 'power4.out', clearProps: 'transform,opacity' },
+            );
+          }
+          if (h2El) {
+            gsap.fromTo(
+              h2El,
+              { x: 18, skewX: -8, clipPath: 'polygon(0 0, 0 0, -16% 100%, -16% 100%)' },
+              {
+                x: 0,
+                skewX: 0,
+                clipPath: 'polygon(0 0, 116% 0, 100% 100%, -16% 100%)',
+                duration: 0.42,
+                delay: 0.04,
+                ease: 'power4.out',
+                clearProps: 'transform,clipPath',
+              },
+            );
+          }
         },
       });
-      gsap.fromTo(
-        numEl,
-        { y: 16 },
-        {
-          y: -10,
-          ease: 'none',
-          scrollTrigger: {
-            trigger: sheet,
-            start: 'top bottom',
-            end: 'top 15%',
-            scrub: 0.5,
+
+      if (numEl) {
+        ScrollTrigger.create({
+          trigger: sheet,
+          start: 'top bottom',
+          end: 'bottom top',
+          scrub: 0.4,
+          onUpdate: (self) => {
+            const curve = 1 - Math.min(1, Math.abs(self.progress - 0.28) * 1.9);
+            const wdth = 74 + curve * 50; // 74 -> 124
+            numEl.style.fontVariationSettings = `"wdth" ${wdth.toFixed(1)}, "wght" 900`;
           },
-        },
-      );
+        });
+      }
     });
 
     // 3) Dimension-line dividers draw-in
@@ -196,15 +218,16 @@ export function initKineticChoreography(opts?: {
       }
     });
 
-    // 5) Awards BOM rows staggered lock-in
+    // 5) Awards BOM rows: snappy P3R directional shear-lock entrance
     const awardRows = document.querySelectorAll<HTMLElement>('#sheet-awards .bom-table tbody tr');
     if (awardRows.length > 0) {
       gsap.from(awardRows, {
         opacity: 0,
-        x: -18,
-        duration: 0.44,
-        stagger: 0.065,
-        ease: 'power3.out',
+        x: -24,
+        skewX: -6,
+        duration: 0.36,
+        stagger: 0.055,
+        ease: 'power4.out',
         clearProps: 'transform,opacity',
         scrollTrigger: {
           trigger: '#sheet-awards .bom-table',
@@ -255,15 +278,16 @@ export function initKineticChoreography(opts?: {
       });
     }
 
-    // 7) GD&T Skill frames staggered entrance
+    // 7) GD&T Skill frames: crisp P3R directional shear-lock entrance
     const gdtFrames = document.querySelectorAll<HTMLElement>('.gdt-frame');
     if (gdtFrames.length > 0) {
       gsap.from(gdtFrames, {
         opacity: 0,
-        y: 16,
-        duration: 0.42,
-        stagger: 0.07,
-        ease: 'power3.out',
+        x: -22,
+        skewX: -6,
+        duration: 0.36,
+        stagger: 0.055,
+        ease: 'power4.out',
         clearProps: 'transform,opacity',
         scrollTrigger: {
           trigger: '.gdt-grid',
@@ -273,7 +297,7 @@ export function initKineticChoreography(opts?: {
       });
     }
 
-    // 8) Internship: sequential OP-10 -> OP-20 -> OP-30 connector draw + odometer metrics
+    // 8) Internship: sequential OP-10 -> OP-20 -> OP-30 connector draw + shear-lock steps
     const internSteps = document.querySelector<HTMLElement>('.process-steps');
     if (internSteps) {
       const items = internSteps.querySelectorAll<HTMLElement>('li');
@@ -285,10 +309,11 @@ export function initKineticChoreography(opts?: {
       });
       gsap.from(items, {
         opacity: 0,
-        x: -16,
-        duration: 0.45,
-        stagger: 0.14,
-        ease: 'power3.out',
+        x: -24,
+        skewX: -6,
+        duration: 0.36,
+        stagger: 0.11,
+        ease: 'power4.out',
         clearProps: 'transform,opacity',
         scrollTrigger: {
           trigger: internSteps,
@@ -376,25 +401,38 @@ export function initKineticChoreography(opts?: {
     const previewTag = preview.querySelector<HTMLElement>('.cert-float__tag');
 
     let activeRow: HTMLElement | null = null;
+    let lastPreviewX = 0;
+    let tiltResetTimer = 0;
+    let lastPreviewPos: { x: number; y: number } = { x: 0, y: 0 };
+
     const hidePreview = () => {
       activeRow = null;
       preview.classList.remove('is-visible');
+      if (tiltResetTimer) window.clearTimeout(tiltResetTimer);
     };
 
     const rows = document.querySelectorAll<HTMLElement>('#sheet-awards .bom-table tbody tr[data-cert-thumb]');
     rows.forEach((row) => {
       const onEnter = (e: MouseEvent) => {
         activeRow = row;
+        lastPreviewX = e.clientX;
         const src = row.dataset.certThumb || '';
         const title = row.dataset.certLabel || 'CERT PREVIEW';
         if (previewImg && src) previewImg.src = src;
         if (previewTag) previewTag.textContent = title;
-        positionPreview(e.clientX, e.clientY);
+        positionPreview(e.clientX, e.clientY, 0);
         preview.classList.add('is-visible');
       };
       const onMove = (e: MouseEvent) => {
         if (activeRow !== row) return;
-        positionPreview(e.clientX, e.clientY);
+        const vx = e.clientX - lastPreviewX;
+        lastPreviewX = e.clientX;
+        const tilt = Math.max(-7, Math.min(7, vx * 0.45));
+        positionPreview(e.clientX, e.clientY, tilt);
+        if (tiltResetTimer) window.clearTimeout(tiltResetTimer);
+        tiltResetTimer = window.setTimeout(() => {
+          preview.style.transform = `translate3d(${lastPreviewPos.x}px, ${lastPreviewPos.y}px, 0) rotateZ(0deg)`;
+        }, 90);
       };
       row.addEventListener('mouseenter', onEnter);
       row.addEventListener('mousemove', onMove);
@@ -406,12 +444,13 @@ export function initKineticChoreography(opts?: {
       });
     });
 
-    const positionPreview = (cx: number, cy: number) => {
+    const positionPreview = (cx: number, cy: number, tiltDeg = 0) => {
       const w = 230;
       const h = 175;
-      const x = cx + 22 + w > window.innerWidth ? cx - w - 18 : cx + 22;
-      const y = Math.max(84, Math.min(window.innerHeight - h - 20, cy - h / 2));
-      preview.style.transform = `translate3d(${Math.round(x)}px, ${Math.round(y)}px, 0)`;
+      const x = Math.round(cx + 22 + w > window.innerWidth ? cx - w - 18 : cx + 22);
+      const y = Math.round(Math.max(84, Math.min(window.innerHeight - h - 20, cy - h / 2)));
+      lastPreviewPos = { x, y };
+      preview.style.transform = `translate3d(${x}px, ${y}px, 0) rotateZ(${tiltDeg.toFixed(1)}deg)`;
     };
 
     window.addEventListener('scroll', hidePreview, { passive: true });

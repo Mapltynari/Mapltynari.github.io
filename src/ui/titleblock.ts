@@ -1,5 +1,7 @@
 import { esc } from './dom';
 import { scrollToTarget } from './scroll-bus';
+import { sfxTick } from './sound-bus';
+import { playChapterCutIn } from '../fx/persona-transitions';
 
 export interface SheetMeta {
   id: string;
@@ -82,15 +84,33 @@ export function initTitleBlockNav(): () => void {
     setOpen(menu?.hidden ?? false);
   });
 
+  const fireSheetCutIn = (id: string) => {
+    const meta = SHEETS.find((s) => s.id === id);
+    if (!meta) return;
+    sfxTick();
+    playChapterCutIn({
+      sheetNo: String(meta.sheetNo).padStart(2, '0'),
+      title: meta.title,
+      en: meta.en,
+    });
+  };
+
   document.addEventListener('click', (e) => {
     const target = e.target as HTMLElement | null;
     const jumpBtn = target?.closest<HTMLElement>('[data-sheet-jump]');
     if (jumpBtn) {
       const id = jumpBtn.dataset.sheetJump;
       if (id) {
+        fireSheetCutIn(id);
         scrollToTarget(`#${id}`);
         setOpen(false);
       }
+      return;
+    }
+    const navLink = target?.closest<HTMLAnchorElement>('.dwg-topbar__link[href^="#sheet-"]');
+    if (navLink) {
+      const id = (navLink.getAttribute('href') || '').slice(1);
+      if (id) fireSheetCutIn(id);
       return;
     }
     if (menu && !menu.hidden && !target?.closest('#titleblock')) {

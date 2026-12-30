@@ -66,7 +66,7 @@ function ensureContext(): AudioContext | null {
 
 function getNoiseBuffer(ctx: AudioContext): AudioBuffer {
   if (noiseBuf && noiseBuf.sampleRate === ctx.sampleRate) return noiseBuf;
-  const len = Math.floor(ctx.sampleRate * 0.14);
+  const len = Math.floor(ctx.sampleRate * 0.22);
   const buf = ctx.createBuffer(1, len, ctx.sampleRate);
   const data = buf.getChannelData(0);
   for (let i = 0; i < len; i++) {
@@ -262,6 +262,72 @@ export function playFeed(): void {
     og.connect(ctx.destination);
     osc.start(t + 0.012);
     osc.stop(t + 0.052);
+  } catch {
+    // Graceful no-op
+  }
+}
+
+/**
+ * Pressurized air-blade whoosh + machined steel detent snap (~170 ms) —
+ * P3R/P5R-inspired diagonal drawer slashes, theme prism wipes, CAD/TPMS scans.
+ * Strictly silent unless user enabled mechanical sound.
+ */
+export function playSlash(): void {
+  const ctx = ensureContext();
+  if (!ctx) return;
+  try {
+    const t = ctx.currentTime;
+
+    // 1. Pressurized air-blade bandpass noise sweep (0 → 168 ms)
+    const src = ctx.createBufferSource();
+    src.buffer = getNoiseBuffer(ctx);
+
+    const bp = ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.setValueAtTime(1150, t);
+    bp.frequency.exponentialRampToValueAtTime(4200, t + 0.052);
+    bp.frequency.exponentialRampToValueAtTime(640, t + 0.165);
+    bp.Q.setValueAtTime(2.5, t);
+
+    const nGain = ctx.createGain();
+    nGain.gain.setValueAtTime(0.0001, t);
+    nGain.gain.linearRampToValueAtTime(0.068, t + 0.018);
+    nGain.gain.exponentialRampToValueAtTime(0.0001, t + 0.168);
+
+    src.connect(bp);
+    bp.connect(nGain);
+    nGain.connect(ctx.destination);
+    src.start(t);
+    src.stop(t + 0.175);
+
+    // 2. Machined steel detent arrest snap at blade peak (~46 ms)
+    const snapT = t + 0.046;
+    const oscHi = ctx.createOscillator();
+    const gHi = ctx.createGain();
+    oscHi.type = 'triangle';
+    oscHi.frequency.setValueAtTime(2150, snapT);
+    oscHi.frequency.exponentialRampToValueAtTime(540, snapT + 0.036);
+    gHi.gain.setValueAtTime(0.0001, snapT);
+    gHi.gain.linearRampToValueAtTime(0.052, snapT + 0.0022);
+    gHi.gain.exponentialRampToValueAtTime(0.0001, snapT + 0.04);
+    oscHi.connect(gHi);
+    gHi.connect(ctx.destination);
+    oscHi.start(snapT);
+    oscHi.stop(snapT + 0.044);
+
+    // 3. Damped mechanical latch impulse
+    const oscLo = ctx.createOscillator();
+    const gLo = ctx.createGain();
+    oscLo.type = 'sine';
+    oscLo.frequency.setValueAtTime(300, snapT);
+    oscLo.frequency.exponentialRampToValueAtTime(102, snapT + 0.056);
+    gLo.gain.setValueAtTime(0.0001, snapT);
+    gLo.gain.linearRampToValueAtTime(0.042, snapT + 0.003);
+    gLo.gain.exponentialRampToValueAtTime(0.0001, snapT + 0.06);
+    oscLo.connect(gLo);
+    gLo.connect(ctx.destination);
+    oscLo.start(snapT);
+    oscLo.stop(snapT + 0.064);
   } catch {
     // Graceful no-op
   }

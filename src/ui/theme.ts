@@ -1,5 +1,5 @@
 import { prefersReducedMotion } from './dom';
-import { sfxShutter } from './sound-bus';
+import { sfxSlash } from './sound-bus';
 
 const STORAGE_KEY = 'tmc-theme';
 
@@ -42,42 +42,28 @@ function updateThemeButtons(theme: ThemeMode): void {
   });
 }
 
-function spawnExposureRing(x: number, y: number, radius: number): void {
-  const ring = document.createElement('div');
-  ring.className = 'vt-exposure-ring';
-  ring.setAttribute('aria-hidden', 'true');
-  ring.style.left = `${x}px`;
-  ring.style.top = `${y}px`;
-  ring.style.setProperty('--vt-r', `${Math.ceil(radius)}px`);
-  document.body.appendChild(ring);
-  window.setTimeout(() => ring.remove(), 620);
+function spawnSlashBlade(): void {
+  document.querySelectorAll('.vt-slash-blade').forEach((n) => n.remove());
+  const blade = document.createElement('div');
+  blade.className = 'vt-slash-blade';
+  blade.setAttribute('aria-hidden', 'true');
+  document.body.appendChild(blade);
+  window.setTimeout(() => blade.remove(), 500);
 }
 
-function toggleWithExposureWipe(trigger: HTMLElement): void {
+function toggleWithExposureWipe(_trigger: HTMLElement): void {
   const next: ThemeMode = getTheme() === 'light' ? 'dark' : 'light';
   const doc = document as ViewTransitionDoc;
-  sfxShutter();
+  sfxSlash();
 
   if (prefersReducedMotion() || typeof doc.startViewTransition !== 'function') {
     applyTheme(next, true);
     return;
   }
 
-  const rect = trigger.getBoundingClientRect();
-  const x = Math.round(rect.left + rect.width / 2);
-  const y = Math.round(rect.top + rect.height / 2);
-  const maxR = Math.hypot(
-    Math.max(x, window.innerWidth - x),
-    Math.max(y, window.innerHeight - y),
-  );
-
   const root = document.documentElement;
-  root.style.setProperty('--vt-x', `${x}px`);
-  root.style.setProperty('--vt-y', `${y}px`);
-  root.style.setProperty('--vt-r', `${Math.ceil(maxR)}px`);
   root.classList.add('is-theme-wiping');
-
-  spawnExposureRing(x, y, maxR);
+  spawnSlashBlade();
 
   let vt: ReturnType<NonNullable<ViewTransitionDoc['startViewTransition']>> | undefined;
   try {

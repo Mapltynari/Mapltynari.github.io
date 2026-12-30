@@ -5,6 +5,7 @@ import './styles/sections.css';
 import './styles/components.css';
 import './styles/kinetic.css';
 import './styles/v8.css';
+import './styles/persona-motion.css';
 
 import * as CONTENT from './content';
 import type { CertKey, ProjectId, ProjectTabId } from './content';

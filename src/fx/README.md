@@ -35,15 +35,25 @@ const lab = mountTpmsLab(containerEl, { data: TPMS_LAB_DATA });
 
 ---
 
-## 2. `src/fx/mech-audio.ts` — Procedural Web Audio Tactile Mechanical Soundscape
+## 2. `src/fx/persona-transitions.ts` — P3R / P5R-Inspired Kinetic Transitions
 
-Zero-asset Web Audio synthesizer (~2 KB) producing dry precision-instrument clicks:
-- `isSoundEnabled()`, `setSoundEnabled(on)`, `toggleSound()` — **OFF by default**, persisted only when enabled.
-- `playTick()`, `playDetent()`, `playShutter()`, `playClack()`, `playFeed()`.
+Zero-dependency (~3.5 KB), CSS-variable-only kinetic transition primitives using razor-sharp diagonal `-14°` / `-16°` parallelogram slashes, whip-and-arrest easing (`cubic-bezier(0.16, 1, 0.3, 1)`), 100% rapid-click interruptibility, and instant bypass under `prefers-reduced-motion: reduce`:
+
+- `playDrawerSlash({ code, title, direction?, onMidpoint }): Promise<void>` — 3 staggered `-14deg` parallelogram blades (`--ink`, `--paper`, `--signal`) + slanted `${code} // ${title}` ribbon (`~360 ms` total). Calls `onMidpoint()` at exact full coverage (`~158 ms`) and switches to `pointer-events: none` during exit.
+- `playChapterCutIn({ sheetNo, title, en? }): void` — Non-blocking (`pointer-events: none`) upper-right slanted banner (`SHEET 04 // 获奖明细表`, `~680 ms`), cleanly removed on completion or replaced on rapid clicks.
+- `playViewportScanSlash(container): void` — Brisk `~280 ms` `-16deg` optical razor scanline clipped inside `container` (auto-wired into `model-exploder.ts` render-mode switches and `tpms-lab.ts` preset switches).
 
 ---
 
-## 3. `src/fx/hero-mechanism.ts` — Playable 3D 4-DOF Robotic Arm Conveyor Sorting Cell
+## 3. `src/fx/mech-audio.ts` — Procedural Web Audio Tactile Mechanical Soundscape
+
+Zero-asset Web Audio synthesizer (~2.5 KB) producing dry precision-instrument clicks:
+- `isSoundEnabled()`, `setSoundEnabled(on)`, `toggleSound()` — **OFF by default**, persisted only when enabled.
+- `playTick()`, `playDetent()`, `playShutter()`, `playClack()`, `playFeed()`, `playSlash()` (~170 ms pressurized air-blade whoosh + machined steel detent snap).
+
+---
+
+## 4. `src/fx/hero-mechanism.ts` — Playable 3D 4-DOF Robotic Arm Conveyor Sorting Cell
 
 Zero-dependency 3D weak-perspective Canvas 2D CAD cell with moving conveyor slats, `SCAN` optical laser arch, `BIN-A` / `BIN-B`, exact 3D 4-DOF IK arm, and strict `0.000 px` layout-locked containment:
 - **Playable**: Click the 3D canvas or `[+ 投料]` micro-button to drop new workpieces onto the belt (with landing ripple + on-canvas `A:00 B:00` counter + `playFeed()`), and `[1×/2×]` speed toggle.
@@ -51,7 +61,7 @@ Zero-dependency 3D weak-perspective Canvas 2D CAD cell with moving conveyor slat
 
 ---
 
-## 4. `src/fx/model-exploder.ts` — 3-Mode 3D CAD Inspection Workbench + Meshed Gear Drive
+## 5. `src/fx/model-exploder.ts` — 3-Mode 3D CAD Inspection Workbench + Meshed Gear Drive
 
 Dynamically imports `three`, `GLTFLoader`, and `OrbitControls` near viewport (0 bytes in initial bundle):
 - **3 Render Modes**: `CAD 线稿` | `X光透视` | `FEA 着色` (with explicit `FEA 视觉着色（示意着色，非实测仿真）` legend).
@@ -60,6 +70,6 @@ Dynamically imports `three`, `GLTFLoader`, and `OrbitControls` near viewport (0 
 
 ---
 
-## 5. `src/fx/gear-intro.ts` — Rack-Coupled Key-Drop Mechanical Activation Intro
+## 6. `src/fx/gear-intro.ts` — Rack-Coupled Key-Drop Mechanical Activation Intro
 
 3-phase exact zero-slip rack-and-pinion + involute gear train intro (`~2.58 s`, `s: 0 → 63.0 mm`, `θ₁(t) = -s(t)/r₁`, `θ₂(t) = -(z₁/z₂)·θ₁(t)`), playing on every visit, skippable via button/`ESC`, firing `onRevealStart?.()` once at shutter split (`exitRaw >= 0.18`), and 0 ms post-wait on natural completion.

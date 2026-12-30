@@ -9,6 +9,7 @@ export interface MechAudioBackend {
   playShutter(): void;
   playClack(): void;
   playFeed(): void;
+  playSlash?(): void;
 }
 
 let backend: MechAudioBackend | null = null;
@@ -54,4 +55,12 @@ export function sfxShutter(): void {
 
 export function sfxClack(): void {
   backend?.playClack();
+}
+
+export function sfxSlash(): void {
+  if (backend?.playSlash) {
+    backend.playSlash();
+  } else {
+    backend?.playShutter();
+  }
 }

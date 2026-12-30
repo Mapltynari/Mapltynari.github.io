@@ -1,5 +1,6 @@
-import { trapFocus } from './dom';
+import { prefersReducedMotion, trapFocus } from './dom';
 import { pauseScroll, resumeScroll } from './scroll-bus';
+import { sfxDetent, sfxTick } from './sound-bus';
 
 export interface LightboxItem {
   src: string;
@@ -71,8 +72,14 @@ class LightboxController {
     this.render();
 
     this.root.hidden = false;
+    this.root.classList.remove('is-snapped');
+    if (!prefersReducedMotion()) {
+      void this.root.offsetWidth;
+      this.root.classList.add('is-snapped');
+    }
     document.body.classList.add('modal-open');
     pauseScroll();
+    sfxDetent();
     this.releaseTrap?.();
     this.releaseTrap = trapFocus(this.root);
     this.closeBtn?.focus();
@@ -81,12 +88,14 @@ class LightboxController {
   step(delta: number): void {
     if (this.items.length <= 1) return;
     this.index = (this.index + delta + this.items.length) % this.items.length;
-    this.render();
+    sfxTick();
+    this.render(delta >= 0 ? 'next' : 'prev');
   }
 
   close(): void {
     if (!this.root || this.root.hidden) return;
     this.root.hidden = true;
+    this.root.classList.remove('is-snapped');
     this.releaseTrap?.();
     this.releaseTrap = null;
     resumeScroll();
@@ -99,9 +108,16 @@ class LightboxController {
     this.previousFocus = null;
   }
 
-  private render(): void {
+  private render(stepDir?: 'next' | 'prev'): void {
     const item = this.items[this.index];
     if (!item || !this.imgEl || !this.capEl) return;
+
+    const stage = this.imgEl.closest<HTMLElement>('.lb__stage');
+    if (stage && stepDir && !prefersReducedMotion()) {
+      stage.classList.remove('is-step-next', 'is-step-prev');
+      void stage.offsetWidth;
+      stage.classList.add(stepDir === 'next' ? 'is-step-next' : 'is-step-prev');
+    }
 
     this.imgEl.src = item.src;
     this.imgEl.alt = item.alt || item.cap;

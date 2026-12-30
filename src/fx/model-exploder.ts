@@ -19,7 +19,8 @@
 
 import type * as THREE from 'three';
 import { servoEase } from './involute';
-import { playDetent } from './mech-audio';
+import { playDetent, playSlash } from './mech-audio';
+import { playViewportScanSlash } from './persona-transitions';
 
 export type GearPartKey =
   | 'base'
@@ -1200,7 +1201,10 @@ export function mountModelExploder(
     renderMode = mode;
     syncModeButtons();
     applyThemeColors();
-    if (sound) playDetent();
+    if (sound) {
+      playViewportScanSlash(stage);
+      playSlash();
+    }
     wake();
   };
 
