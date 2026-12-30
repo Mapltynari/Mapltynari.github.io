@@ -55,9 +55,10 @@ export class ProjectDrawer {
   }
 
   syncFromHash(): void {
-    const match = window.location.hash.match(/^#project\/(rehab|wind|innov)(?:\/(overview|design|sim|video|role))?$/);
+    const match = window.location.hash.match(/^#project\/([a-z0-9_-]+)(?:\/(overview|design|sim|video|role))?$/);
     if (match) {
       const id = match[1] as ProjectId;
+      if (!(id in this.data.PROJECTS_BY_ID)) return;
       const tab = (match[2] as ProjectTabId | undefined) || 'overview';
       this.open(id, tab, false);
     }

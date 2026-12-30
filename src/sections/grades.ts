@@ -15,10 +15,11 @@ type SkillLink =
   | { kind: 'cert'; certKey: CertKey; ref: string };
 
 const SKILL_LINKS: Record<string, SkillLink> = {
-  SolidWorks: { kind: 'project', projectId: 'rehab', tab: 'design', ref: 'P01 智态步导 · P02 御风护翼' },
-  Abaqus: { kind: 'project', projectId: 'innov', tab: 'sim', ref: 'P03 省级大创 · P01 拓扑优化' },
-  机械结构设计: { kind: 'project', projectId: 'rehab', tab: 'design', ref: 'P01 智态步导 · P02 御风护翼' },
-  装配分析: { kind: 'project', projectId: 'wind', tab: 'design', ref: 'P02 御风护翼 · P01 整机装配' },
+  SolidWorks: { kind: 'project', projectId: 'rehab', tab: 'design', ref: 'P01 智态步导 · P02 御风护翼 · P04 双臂躯干' },
+  Abaqus: { kind: 'project', projectId: 'innov', tab: 'sim', ref: 'P03 TPMS 大创 · P01 拓扑优化' },
+  Ansys: { kind: 'project', projectId: 'spray', tab: 'design', ref: 'P05 喷涂机器人力学/运动学仿真' },
+  机械结构设计: { kind: 'project', projectId: 'dualarm', tab: 'design', ref: 'P04 移动双臂躯干 · P01 康复 · P02 风电' },
+  装配分析: { kind: 'project', projectId: 'wind', tab: 'design', ref: 'P02 御风护翼 · P01 整机 · P04 双臂工作区' },
   运行检查: { kind: 'sheet', sheetId: 'sheet-internship', ref: '06 威拉里装备调试实习' },
   参数校准: { kind: 'sheet', sheetId: 'sheet-internship', ref: '06 威拉里 ~70 组参数校准' },
   数据记录: { kind: 'sheet', sheetId: 'sheet-internship', ref: '06 威拉里 10 轮工艺调试' },

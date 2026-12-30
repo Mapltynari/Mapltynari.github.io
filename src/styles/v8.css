@@ -205,6 +205,10 @@
   scroll-margin-top: calc(var(--topbar-h) + 12px);
 }
 
+.proj-list > .tpms-bay {
+  margin-top: 0;
+}
+
 .tpms-bay__bar {
   display: flex;
   flex-wrap: wrap;

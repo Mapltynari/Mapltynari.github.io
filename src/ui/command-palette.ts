@@ -128,13 +128,22 @@ export class CommandPalette {
 
     // 2) Projects + Quick Tabs
     for (const p of this.data.PROJECTS) {
+      const factsKw = p.facts.map((f) => `${f.label} ${f.value}`).join(' ');
+      const extraKw =
+        p.id === 'dualarm'
+          ? '移动双臂 双臂 躯干 EtherCAT SOEM STM32H743 代鹤 已立项 保底省级 大创 2027'
+          : p.id === 'spray'
+            ? '喷涂 高层建筑 吊装 双绳 力学 运动学 仿真 王玉琳 已立项 保底省级 大创 2027'
+            : p.id === 'innov'
+              ? '大创 省级大创 TPMS Gyroid Diamond'
+              : '';
       out.push({
         id: `proj-${p.id}`,
         group: 'PROJECTS // 核心工程项目',
         code: `DWG-P${p.no}`,
         title: `${p.name} — ${p.sub}`,
         subtitle: `${p.badge} · 担任：${p.role} · ${p.tools.join(' / ')}`,
-        keywords: `${p.name} ${p.sub} ${p.badge} ${p.role} ${p.tools.join(' ')} ${p.meta ?? ''} 项目 图纸`,
+        keywords: `${p.name} ${p.sub} ${p.badge} ${p.role} ${p.roleLine} ${p.tools.join(' ')} ${p.meta ?? ''} ${p.status ?? ''} ${factsKw} ${extraKw} 项目 图纸`,
         run: () => this.callbacks.openProject(p.id, 'overview'),
       });
       if (p.videos && p.videos.length > 0) {

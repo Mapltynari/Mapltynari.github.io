@@ -20,14 +20,23 @@ export function renderProjectsSection(
       </header>
 
       <div class="proj-list">
-        ${projects.map((p) => renderProjectCard(p, tabLabels)).join('')}
-      </div>
-
-      <!-- LIVE Interactive Gyroid–Diamond TPMS Implicit-Surface Lab (lazy mounted via IntersectionObserver) -->
-      <div class="tpms-bay" id="tpms-lab-bay" aria-label="Gyroid–Diamond TPMS 隐式场实时实验室">
-        <div id="tpms-lab-root" class="tpms-bay__host">
-          <div class="tpms-bay__placeholder mono">INITIALIZING IMPLICIT TPMS SOLVER // 滚动至此自动加载实时实验室…</div>
-        </div>
+        ${projects
+          .map((p) => {
+            const card = renderProjectCard(p, tabLabels);
+            if (p.id === 'innov') {
+              return `
+                ${card}
+                <!-- LIVE Interactive Gyroid–Diamond TPMS Implicit-Surface Lab (DWG-P03 companion, lazy mounted via IntersectionObserver) -->
+                <div class="tpms-bay" id="tpms-lab-bay" aria-label="DWG-P03 配套 Gyroid–Diamond TPMS 隐式场实时实验室">
+                  <div id="tpms-lab-root" class="tpms-bay__host">
+                    <div class="tpms-bay__placeholder mono">DWG-P03 // INITIALIZING IMPLICIT TPMS SOLVER · 滚动至此自动加载实时实验室…</div>
+                  </div>
+                </div>
+              `;
+            }
+            return card;
+          })
+          .join('')}
       </div>
     </section>
   `;
@@ -38,7 +47,11 @@ function renderProjectCard(
   tabLabels: Record<ProjectTabId, string>,
 ): string {
   const cover = project.hero ?? project.overviewImages?.[0] ?? null;
-  const isChartCard = !project.hero || project.id === 'innov';
+  const isChartCard =
+    !project.hero ||
+    project.id === 'innov' ||
+    project.id === 'dualarm' ||
+    project.id === 'spray';
   const extraCharts = isChartCard
     ? project.hero
       ? (project.heroMore ?? []).slice(0, 3)

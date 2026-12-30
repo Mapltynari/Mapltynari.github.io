@@ -1,7 +1,7 @@
 // Mirrors the exact TypeScript interfaces posted by `content` in board #6.
 // Once `src/content.ts` lands, `src/main.ts` imports runtime data directly from `../content`.
 
-export type ProjectId = 'rehab' | 'wind' | 'innov';
+export type ProjectId = 'rehab' | 'wind' | 'innov' | 'dualarm' | 'spray';
 export type ProjectTabId = 'overview' | 'design' | 'sim' | 'video' | 'role';
 export type CertKey = 'meicc' | 'wind' | 'energy' | 'neccs' | 'scholarship' | 'cet6' | 'intern';
 export type FeaConfigId = 'B0' | 'F19' | 'F20' | 'B1' | 'B2' | 'F01' | 'F02' | 'F03' | 'F12' | 'F13' | 'F14' | 'F21';
